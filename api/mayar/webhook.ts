@@ -49,12 +49,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return;
   }
 
-  const queryToken = (getQueryParam(req, 'token') || '').trim();
   const headerToken =
     getHeaderString(req, 'x-mayar-token') ||
     getHeaderString(req, 'x-callback-token') ||
     getHeaderString(req, 'authorization').replace(/^Bearer\s+/i, '');
-  const suppliedToken = queryToken || headerToken;
+  const queryToken = (getQueryParam(req, 'token') || '').trim();
+  const suppliedToken = headerToken || queryToken;
 
   if (!suppliedToken || !timingSafeEqualStrings(suppliedToken, webhookToken)) {
     sendJson(res, 401, { ok: false, error: 'Webhook token tidak valid.' });
@@ -232,7 +232,19 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (webhookAmount > 0 && webhookAmount < matchedOrder.total) {
     sendJson(res, 400, {
       ok: false,
-      error: `Nominal pembayaran (${webhookAmount}) kurang dari total order (${matchedOrder.total}).`,
+      error: `Nominal pembayaran webhook (${webhookAmount}) kurang dari total order (${matchedOrder.total}).`,
+    });
+    return;
+  }
+
+  if (
+    typeof apiCheck.paidAmount === 'number' &&
+    apiCheck.paidAmount > 0 &&
+    apiCheck.paidAmount < matchedOrder.total
+  ) {
+    sendJson(res, 400, {
+      ok: false,
+      error: `Nominal pembayaran terverifikasi (${apiCheck.paidAmount}) kurang dari total order (${matchedOrder.total}).`,
     });
     return;
   }

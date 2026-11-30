@@ -1,6 +1,4 @@
 import { supabase } from '../lib/supabase';
-import type { Product } from '../data/products';
-import type { SizeGuideRow } from './supabaseService';
 
 export const AI_CHAT_DAILY_LIMIT = 5;
 const QUOTA_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -229,33 +227,21 @@ async function postAiApi<T extends { ok?: boolean; error?: string }>(
 export async function sendCustomerAiMessage(params: {
   history: AiChatMessage[];
   userMessage: string;
-  products: Product[];
-  sizeGuides: SizeGuideRow[];
 }): Promise<{ reply?: string; modelUsed?: string; error?: string }> {
   try {
-    const compactProducts = params.products.map((p) => ({
-      name: p.name,
-      sku: p.sku,
-      category: p.category,
-      subcategory: p.subcategory,
-      priceFormatted: p.priceFormatted,
-      inStock: p.inStock,
-      colors: p.colors.map((c) => ({ name: c.name })),
-      sizes: p.sizes,
-      disabledSizes: p.disabledSizes,
-      fabricType: p.fabricType,
-      fitScale: p.fitScale,
-      fitNote: p.fitNote,
-    }));
+    let accessToken: string | undefined;
+    if (supabase) {
+      const { data } = await supabase.auth.getSession();
+      accessToken = data.session?.access_token;
+    }
 
     const res = await postAiApi<{ ok?: boolean; reply?: string; modelUsed?: string; error?: string }>(
       '/api/ai/chat',
       {
         history: params.history.slice(-8).map((m) => ({ role: m.role, text: m.text })),
         userMessage: params.userMessage,
-        products: compactProducts,
-        sizeGuides: params.sizeGuides,
-      }
+      },
+      accessToken
     );
 
     if (!res.ok || !res.reply) {

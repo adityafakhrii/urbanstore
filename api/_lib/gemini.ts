@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const FREE_GEMINI_MODELS = [
   'gemini-3.1-flash-lite-preview',
@@ -122,4 +123,39 @@ export function checkRateLimit(
   }
 
   return { allowed: true, retryAfterSec: 0 };
+}
+
+/**
+ * Cross-instance persistent rate limiter backed by Supabase PostgreSQL RPC,
+ * falling back to the per-instance sliding window if the DB or migration is unavailable.
+ */
+export async function checkPersistentRateLimit(
+  supabaseAdmin: SupabaseClient | undefined,
+  bucketKey: string,
+  maxRequests: number,
+  windowSeconds: number
+): Promise<{ allowed: boolean; retryAfterSec: number }> {
+  if (supabaseAdmin) {
+    try {
+      const { data, error } = await supabaseAdmin.rpc('consume_ai_rate_limit', {
+        p_bucket_key: bucketKey,
+        p_max_requests: maxRequests,
+        p_window_seconds: windowSeconds,
+      });
+
+      if (!error && data && typeof data === 'object') {
+        const res = data as { allowed?: unknown; retry_after_sec?: unknown };
+        if (typeof res.allowed === 'boolean') {
+          return {
+            allowed: res.allowed,
+            retryAfterSec: Number(res.retry_after_sec) || 0,
+          };
+        }
+      }
+    } catch {
+      // Fallback safely to local sliding window
+    }
+  }
+
+  return checkRateLimit(bucketKey, maxRequests, windowSeconds * 1000);
 }

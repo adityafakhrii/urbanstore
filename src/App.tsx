@@ -105,17 +105,15 @@ export function App() {
             <Route path="privacy-policy" element={<PrivacyPolicyPage />} />
             <Route path="terms-of-service" element={<TermsOfServicePage />} />
 
-            {/* Payment & Invoice Routes */}
-            <Route path="orders/:orderNumber/payment" element={<OrderPaymentPage />} />
-            <Route path="orders/:orderNumber/invoice" element={<OrderInvoicePage />} />
-
             {/* Customer Protected Routes */}
             <Route element={<ProtectedRoute />}>
               <Route path="cart" element={<CartPage />} />
               <Route path="checkout" element={<CheckoutPage />} />
               <Route path="account" element={<ProfilePage />} />
+              <Route path="account/orders" element={<OrderHistoryPage />} />
+              <Route path="orders/:orderNumber/payment" element={<OrderPaymentPage />} />
+              <Route path="orders/:orderNumber/invoice" element={<OrderInvoicePage />} />
             </Route>
-            <Route path="account/orders" element={<OrderHistoryPage />} />
           </Route>
 
           {/* Legacy login/register URLs open popup at home */}

@@ -149,20 +149,44 @@ export function formatRupiahServer(amount: number): string {
   return `Rp ${num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
 }
 
+function getAllowedSeoHosts(): Set<string> {
+  const hosts = new Set<string>(['www.urbanstore.my.id', 'urbanstore.my.id']);
+  const envCandidates = [
+    process.env.APP_URL,
+    process.env.VITE_APP_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_URL,
+    ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : []),
+  ];
+
+  for (const raw of envCandidates) {
+    if (!raw) continue;
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed === 'MY_APP_URL' || trimmed.includes('urbanstore-vcb.vercel.app')) {
+      continue;
+    }
+    try {
+      const parsed = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+      if (parsed.hostname) hosts.add(parsed.hostname.toLowerCase());
+    } catch {
+      // Ignore malformed origin env value
+    }
+  }
+
+  return hosts;
+}
+
 export function getCanonicalSiteOrigin(headers?: Record<string, string | string[] | undefined>): string {
-  let detectedVercelHost: string | null = null;
+  const allowedHosts = getAllowedSeoHosts();
 
   if (headers) {
     const forwardedHost = headers['x-forwarded-host'];
     const rawHost =
       (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost) || headers.host;
     if (typeof rawHost === 'string') {
-      const host = rawHost.split(',')[0].trim().toLowerCase();
-      if (host === 'www.urbanstore.my.id' || host === 'urbanstore.my.id') {
+      const host = rawHost.split(',')[0].trim().toLowerCase().replace(/:\d+$/, '');
+      if (allowedHosts.has(host)) {
         return `https://${host}`;
-      }
-      if (/^[a-z0-9-]+\.vercel\.app$/.test(host)) {
-        detectedVercelHost = `https://${host}`;
       }
     }
   }
@@ -175,10 +199,6 @@ export function getCanonicalSiteOrigin(headers?: Record<string, string | string[
   ) {
     const withProto = /^https?:\/\//i.test(configured) ? configured : `https://${configured}`;
     return withProto.replace(/\/+$/, '');
-  }
-
-  if (detectedVercelHost) {
-    return detectedVercelHost;
   }
 
   return BRAND_SEO.defaultOrigin;

@@ -236,50 +236,46 @@ export async function authorizeOrderAccess(
   req: ApiRequest,
   supabaseAdmin: SupabaseClient,
   order: DbOrderRow,
-  suppliedOrderId?: string
+  _suppliedOrderId?: string
 ): Promise<{ authorized: boolean; statusCode?: number; error?: string }> {
   const authHeader = req.headers.authorization || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
 
-  if (token) {
-    const { data: authData, error: authErr } = await supabaseAdmin.auth.getUser(token);
-    if (!authErr && authData.user) {
-      if (order.user_id && authData.user.id === order.user_id) {
-        return { authorized: true };
-      }
-
-      const { data: profileData } = await supabaseAdmin
-        .from('profiles')
-        .select('role')
-        .eq('id', authData.user.id)
-        .maybeSingle();
-
-      if (profileData?.role === 'admin') {
-        return { authorized: true };
-      }
-    }
-  }
-
-  if (order.user_id) {
+  if (!token) {
     return {
       authorized: false,
-      statusCode: token ? 403 : 401,
-      error: token
-        ? 'Anda tidak memiliki akses ke pesanan ini.'
-        : 'Autentikasi diperlukan untuk mengakses pesanan ini.',
+      statusCode: 401,
+      error: 'Autentikasi diperlukan untuk mengakses pesanan ini.',
     };
   }
 
-  // Guest order (user_id IS NULL): require exact secret order UUID (order.id), not only guessable order_number
-  const trimmedId = (suppliedOrderId || '').trim();
-  if (trimmedId && timingSafeEqualStrings(trimmedId, order.id)) {
+  const { data: authData, error: authErr } = await supabaseAdmin.auth.getUser(token);
+  if (authErr || !authData.user) {
+    return {
+      authorized: false,
+      statusCode: 401,
+      error: 'Sesi login tidak valid atau telah berakhir.',
+    };
+  }
+
+  if (order.user_id && authData.user.id === order.user_id) {
+    return { authorized: true };
+  }
+
+  const { data: profileData } = await supabaseAdmin
+    .from('profiles')
+    .select('role')
+    .eq('id', authData.user.id)
+    .maybeSingle();
+
+  if (profileData?.role === 'admin') {
     return { authorized: true };
   }
 
   return {
     authorized: false,
     statusCode: 403,
-    error: 'Akses pesanan ditolak. Diperlukan ID pesanan yang valid.',
+    error: 'Anda tidak memiliki akses ke pesanan ini.',
   };
 }
 
@@ -563,12 +559,23 @@ export interface MayarStatusResult {
   transactionId?: string;
   paymentMethod?: string;
   paidAtIso?: string;
+  paidAmount?: number;
   raw?: Record<string, unknown>;
   error?: string;
 }
 
 const PAID_STATUS_KEYWORDS = new Set(['paid', 'settled', 'success', 'succeeded', 'completed']);
 const EXPIRED_STATUS_KEYWORDS = new Set(['expired', 'cancelled', 'canceled', 'void', 'failed']);
+
+function parsePositiveAmount(...candidates: unknown[]): number | undefined {
+  for (const val of candidates) {
+    const num = Number(val);
+    if (Number.isFinite(num) && num > 0) {
+      return Math.round(num);
+    }
+  }
+  return undefined;
+}
 
 function inspectMayarObject(obj: Record<string, unknown>): {
   state: 'paid' | 'unpaid' | 'expired' | 'unknown';
@@ -577,6 +584,7 @@ function inspectMayarObject(obj: Record<string, unknown>): {
   transactionId?: string;
   paymentMethod?: string;
   paidAtIso?: string;
+  paidAmount?: number;
 } {
   const data =
     obj.data && typeof obj.data === 'object' && !Array.isArray(obj.data)
@@ -615,6 +623,14 @@ function inspectMayarObject(obj: Record<string, unknown>): {
     parseTimestampToIso(data.updatedAt) ||
     undefined;
 
+  let paidAmount = parsePositiveAmount(
+    data.amount,
+    data.totalAmount,
+    data.total_amount,
+    data.nominal,
+    data.grossAmount
+  );
+
   // Check nested transactions array on Mayar Invoice detail responses
   if (Array.isArray(data.transactions)) {
     for (const entry of data.transactions) {
@@ -642,6 +658,8 @@ function inspectMayarObject(obj: Record<string, unknown>): {
           parseTimestampToIso(tx.updatedAt) ||
           parseTimestampToIso(tx.createdAt) ||
           paidAtIso;
+        paidAmount =
+          parsePositiveAmount(tx.amount, tx.totalAmount, tx.nominal, tx.grossAmount) ?? paidAmount;
 
         return {
           state: 'paid',
@@ -650,6 +668,7 @@ function inspectMayarObject(obj: Record<string, unknown>): {
           transactionId,
           paymentMethod,
           paidAtIso,
+          paidAmount,
         };
       }
     }
@@ -663,6 +682,7 @@ function inspectMayarObject(obj: Record<string, unknown>): {
       transactionId,
       paymentMethod,
       paidAtIso,
+      paidAmount,
     };
   }
 
@@ -674,6 +694,7 @@ function inspectMayarObject(obj: Record<string, unknown>): {
       transactionId,
       paymentMethod,
       paidAtIso,
+      paidAmount,
     };
   }
 
@@ -686,6 +707,7 @@ function inspectMayarObject(obj: Record<string, unknown>): {
       transactionId,
       paymentMethod,
       paidAtIso,
+      paidAmount,
     };
   }
 
@@ -697,6 +719,7 @@ function inspectMayarObject(obj: Record<string, unknown>): {
       transactionId,
       paymentMethod,
       paidAtIso,
+      paidAmount,
     };
   }
 
@@ -707,6 +730,7 @@ function inspectMayarObject(obj: Record<string, unknown>): {
     transactionId,
     paymentMethod,
     paidAtIso,
+    paidAmount,
   };
 }
 

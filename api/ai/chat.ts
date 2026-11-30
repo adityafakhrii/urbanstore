@@ -1,12 +1,14 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ApiRequest, ApiResponse } from '../_lib/mayar.js';
-import { readJsonBody, sendJson } from '../_lib/mayar.js';
+import { getSupabaseAdminClient, readJsonBody, sendJson } from '../_lib/mayar.js';
 import {
   callGeminiWithFallback,
-  checkRateLimit,
+  checkPersistentRateLimit,
   getCustomerGeminiKey,
 } from '../_lib/gemini.js';
+import { formatRupiahServer } from '../_lib/seo.js';
 
-interface RawProductInput {
+interface ServerProductRow {
   name?: unknown;
   sku?: unknown;
   category?: unknown;
@@ -21,7 +23,7 @@ interface RawProductInput {
   fitNote?: unknown;
 }
 
-interface RawSizeGuideInput {
+interface ServerSizeGuideRow {
   garment_type?: unknown;
   size_label?: unknown;
   chest_cm?: unknown;
@@ -32,23 +34,141 @@ interface RawSizeGuideInput {
   max_weight_kg?: unknown;
 }
 
+const CATALOG_CACHE_TTL_MS = 60 * 1000;
+let cachedCatalog: {
+  expiresAt: number;
+  products: ServerProductRow[];
+  sizeGuides: ServerSizeGuideRow[];
+} | null = null;
+
+function readHeaderValue(val: string | string[] | undefined): string {
+  const first = Array.isArray(val) ? val[0] : val;
+  return typeof first === 'string' ? first.trim() : '';
+}
+
 function getClientIp(req: ApiRequest): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  const first = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-  if (typeof first === 'string' && first.trim()) {
-    return first.split(',')[0].trim();
-  }
+  const realIp = readHeaderValue(req.headers['x-real-ip']);
+  if (realIp) return realIp;
+
+  const vercelFwd = readHeaderValue(req.headers['x-vercel-forwarded-for']);
+  if (vercelFwd) return vercelFwd.split(',')[0].trim();
+
+  const forwarded = readHeaderValue(req.headers['x-forwarded-for']);
+  if (forwarded) return forwarded.split(',')[0].trim();
+
   return req.socket?.remoteAddress || 'unknown';
 }
 
 function clampString(val: unknown, maxLen: number): string {
   if (typeof val !== 'string') return '';
-  return val.trim().slice(0, maxLen);
+  return val.replace(/[\r\n]+/g, ' ').trim().slice(0, maxLen);
+}
+
+async function loadServerCatalog(supabaseAdmin: SupabaseClient | undefined): Promise<{
+  products: ServerProductRow[];
+  sizeGuides: ServerSizeGuideRow[];
+}> {
+  if (cachedCatalog && cachedCatalog.expiresAt > Date.now()) {
+    return {
+      products: cachedCatalog.products,
+      sizeGuides: cachedCatalog.sizeGuides,
+    };
+  }
+
+  if (!supabaseAdmin) {
+    return { products: [], sizeGuides: [] };
+  }
+
+  const [prodRes, variantRes, guideRes] = await Promise.all([
+    supabaseAdmin
+      .from('products')
+      .select(
+        'id, sku, name, price, category, subcategory, colors, sizes, disabled_sizes, in_stock, fabric_type, fit_scale, fit_note'
+      )
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .limit(60),
+    supabaseAdmin
+      .from('product_variants')
+      .select('product_id, size, stock_qty, is_available'),
+    supabaseAdmin
+      .from('size_guides')
+      .select(
+        'garment_type, size_label, chest_cm, waist_cm, length_cm, foot_cm, min_weight_kg, max_weight_kg'
+      )
+      .order('sort_order', { ascending: true })
+      .limit(30),
+  ]);
+
+  const variantAvailability = new Map<string, Map<string, boolean>>();
+  if (Array.isArray(variantRes.data)) {
+    for (const v of variantRes.data as {
+      product_id: string;
+      size: string;
+      stock_qty: number;
+      is_available: boolean;
+    }[]) {
+      let bySize = variantAvailability.get(v.product_id);
+      if (!bySize) {
+        bySize = new Map<string, boolean>();
+        variantAvailability.set(v.product_id, bySize);
+      }
+      const prev = bySize.get(v.size) || false;
+      const available = Boolean(v.is_available) && Number(v.stock_qty) > 0;
+      bySize.set(v.size, prev || available);
+    }
+  }
+
+  const products: ServerProductRow[] = Array.isArray(prodRes.data)
+    ? prodRes.data.map((row) => {
+        const p = row as Record<string, unknown>;
+        const sizes = Array.isArray(p.sizes) ? (p.sizes as string[]) : [];
+        const baseDisabled = new Set<string>(
+          Array.isArray(p.disabled_sizes) ? (p.disabled_sizes as string[]) : []
+        );
+        const bySize = variantAvailability.get(String(p.id || ''));
+        if (bySize) {
+          for (const sz of sizes) {
+            if (bySize.has(sz) && !bySize.get(sz)) {
+              baseDisabled.add(sz);
+            } else if (bySize.get(sz)) {
+              baseDisabled.delete(sz);
+            }
+          }
+        }
+        return {
+          name: p.name,
+          sku: p.sku,
+          category: p.category,
+          subcategory: p.subcategory,
+          priceFormatted: formatRupiahServer(Number(p.price) || 0),
+          inStock: Boolean(p.in_stock),
+          colors: p.colors,
+          sizes,
+          disabledSizes: Array.from(baseDisabled),
+          fabricType: p.fabric_type,
+          fitScale: p.fit_scale,
+          fitNote: p.fit_note,
+        };
+      })
+    : [];
+
+  const sizeGuides: ServerSizeGuideRow[] = Array.isArray(guideRes.data)
+    ? (guideRes.data as ServerSizeGuideRow[])
+    : [];
+
+  cachedCatalog = {
+    expiresAt: Date.now() + CATALOG_CACHE_TTL_MS,
+    products,
+    sizeGuides,
+  };
+
+  return { products, sizeGuides };
 }
 
 function buildCatalogContext(
-  products: RawProductInput[],
-  sizeGuides: RawSizeGuideInput[]
+  products: ServerProductRow[],
+  sizeGuides: ServerSizeGuideRow[]
 ): string {
   const safeProducts = products.slice(0, 60);
   const productLines =
@@ -134,8 +254,8 @@ INFO OPERASIONAL TOKO URBANSTORE INDONESIA:
 }
 
 function buildSystemInstruction(
-  products: RawProductInput[],
-  sizeGuides: RawSizeGuideInput[]
+  products: ServerProductRow[],
+  sizeGuides: ServerSizeGuideRow[]
 ): string {
   return `Kamu adalah Asisten Customer Service dan Personal Stylist resmi untuk toko fashion UrbanStore Indonesia.
 
@@ -161,13 +281,44 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return;
   }
 
+  const { client: supabaseAdmin } = getSupabaseAdminClient();
   const clientIp = getClientIp(req);
-  const rate = checkRateLimit(`ai_chat:${clientIp}`, 15, 15 * 60 * 1000);
-  if (!rate.allowed) {
-    res.setHeader('Retry-After', String(rate.retryAfterSec));
+
+  // Identify authenticated user if Bearer token is provided
+  let authenticatedUserId: string | null = null;
+  const authHeader = req.headers.authorization || '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (bearerToken && supabaseAdmin) {
+    try {
+      const { data: authData, error: authErr } = await supabaseAdmin.auth.getUser(bearerToken);
+      if (!authErr && authData.user) {
+        authenticatedUserId = authData.user.id;
+      }
+    } catch {
+      authenticatedUserId = null;
+    }
+  }
+
+  // Persistent burst + daily quota enforcement (client localStorage alone cannot bypass)
+  const burstRate = await checkPersistentRateLimit(supabaseAdmin, `ai_burst:${clientIp}`, 15, 15 * 60);
+  if (!burstRate.allowed) {
+    res.setHeader('Retry-After', String(burstRate.retryAfterSec));
     sendJson(res, 429, {
       ok: false,
       error: 'Terlalu banyak permintaan chat AI. Silakan coba lagi beberapa menit lagi.',
+    });
+    return;
+  }
+
+  const dailyBucket = authenticatedUserId
+    ? `ai_daily:user:${authenticatedUserId}`
+    : `ai_daily:ip:${clientIp}`;
+  const dailyRate = await checkPersistentRateLimit(supabaseAdmin, dailyBucket, 5, 24 * 60 * 60);
+  if (!dailyRate.allowed) {
+    res.setHeader('Retry-After', String(dailyRate.retryAfterSec));
+    sendJson(res, 429, {
+      ok: false,
+      error: 'Kuota chat AI harian (5 pesan / 24 jam) sudah tercapai. Silakan coba lagi besok.',
     });
     return;
   }
@@ -212,8 +363,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     })
     .filter((item): item is { role: 'user' | 'model'; parts: { text: string }[] } => item !== null);
 
-  const products = Array.isArray(body.products) ? (body.products as RawProductInput[]) : [];
-  const sizeGuides = Array.isArray(body.sizeGuides) ? (body.sizeGuides as RawSizeGuideInput[]) : [];
+  // Always load authoritative catalog and size guides server-side (never trust client payload)
+  const { products, sizeGuides } = await loadServerCatalog(supabaseAdmin);
 
   const systemInstruction = buildSystemInstruction(products, sizeGuides);
   const contents = [...recentHistory, { role: 'user' as const, parts: [{ text: userMessage }] }];

@@ -4,7 +4,6 @@ import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
 import type { Product } from '../data/products';
 import { handleImageError } from '../utils/storage';
-import { fetchSizeGuides, SizeGuideRow } from '../services/supabaseService';
 import {
   AI_CHAT_DAILY_LIMIT,
   AiChatMessage,
@@ -96,7 +95,6 @@ export const CustomerAiChatWidget: React.FC = () => {
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
-  const [sizeGuides, setSizeGuides] = useState<SizeGuideRow[]>([]);
   const [quota, setQuota] = useState<AiQuotaState>(() => getAiQuotaState(user?.id));
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
 
@@ -132,14 +130,6 @@ export const CustomerAiChatWidget: React.FC = () => {
     }, 1000);
     return () => window.clearInterval(timer);
   }, [isOpen, quota.resetAt, user?.id]);
-
-  // Load size guide data once when chat opens
-  useEffect(() => {
-    if (!isOpen || sizeGuides.length > 0) return;
-    void fetchSizeGuides().then((rows) => {
-      if (rows.length > 0) setSizeGuides(rows);
-    });
-  }, [isOpen, sizeGuides.length]);
 
   // Auto-scroll to newest message
   useEffect(() => {
@@ -194,8 +184,6 @@ export const CustomerAiChatWidget: React.FC = () => {
     const res = await sendCustomerAiMessage({
       history: nextHistory.slice(0, -1),
       userMessage: trimmed,
-      products,
-      sizeGuides,
     });
 
     setSending(false);

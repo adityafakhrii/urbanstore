@@ -51,6 +51,25 @@ async function verifySingleOrder(
     });
 
     if (mayarStatus.ok && mayarStatus.state === 'paid') {
+      if (
+        typeof mayarStatus.paidAmount === 'number' &&
+        mayarStatus.paidAmount > 0 &&
+        mayarStatus.paidAmount < order.total
+      ) {
+        return {
+          orderId: order.id,
+          orderNumber: order.order_number,
+          status: order.status,
+          mayarPaymentStatus: 'underpaid',
+          mayarPaymentMethod: mayarStatus.paymentMethod || order.mayar_payment_method || null,
+          mayarTransactionId: mayarStatus.transactionId || order.mayar_transaction_id || null,
+          mayarInvoiceId: mayarStatus.invoiceId || order.mayar_invoice_id || null,
+          mayarVerifiedAt: null,
+          paidAt: order.paid_at,
+          updated: false,
+        };
+      }
+
       const confirmed = await confirmOrderPaidInSupabase(supabaseAdmin, order.id, {
         invoiceId: mayarStatus.invoiceId || order.mayar_invoice_id,
         transactionId: mayarStatus.transactionId || order.mayar_transaction_id,
