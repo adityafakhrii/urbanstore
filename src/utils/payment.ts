@@ -53,8 +53,10 @@ export const MAYAR_SUPPORTED_CHANNELS = [
 ];
 
 export function formatCourierLabel(courier?: string): string {
-  if (courier === 'free') return 'AMBIL DI TEMPAT (GRATIS ONGKIR)';
-  return (courier || 'reguler').toUpperCase();
+  if (courier === 'free') return 'Ambil di Tempat';
+  if (courier === 'sameday') return 'Same-Day';
+  if (courier === 'instant') return 'Instant';
+  return 'Reguler';
 }
 
 export function formatPaymentMethodLabel(
@@ -65,7 +67,7 @@ export function formatPaymentMethodLabel(
     return `Mayar.id (${mayarPaymentMethod.trim()})`;
   }
   if (!paymentMethod || paymentMethod === 'Mayar Payment Gateway') {
-    return 'Mayar.id Payment Gateway';
+    return 'Mayar.id';
   }
   return paymentMethod;
 }

@@ -275,7 +275,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     return (
       <article
         key={product.id}
-        className="group flex flex-col bg-surface-card rounded-DEFAULT overflow-hidden transition-all duration-300 hover:shadow-md"
+        className="group flex flex-col bg-surface-card border border-border-ecru rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-md"
       >
         <div className="relative aspect-[3/4] bg-surface-container-low overflow-hidden">
           <Link
@@ -297,7 +297,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             {product.badges.map((b, idx) => (
               <span
                 key={idx}
-                className={`px-2 py-0.5 font-label-uppercase text-[10px] tracking-widest uppercase rounded-DEFAULT ${
+                className={`px-2.5 py-0.5 font-label-uppercase text-[10px] tracking-widest uppercase rounded-full ${
                   b.variant === 'primary'
                     ? 'bg-primary text-on-primary'
                     : b.variant === 'secondary'
@@ -327,7 +327,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             <button
               type="button"
               onClick={() => onAddToBag(product, quickAddSize, product.colors[0]?.name)}
-              className="w-full bg-primary text-on-primary py-2.5 font-label-uppercase text-label-uppercase uppercase tracking-wider rounded-DEFAULT hover:bg-primary-container shadow-md flex items-center justify-center gap-1 cursor-pointer"
+              className="w-full bg-primary text-on-primary py-2.5 font-label-uppercase text-label-uppercase uppercase tracking-wider rounded-xl hover:bg-primary-container shadow-md flex items-center justify-center gap-1 cursor-pointer"
             >
               <span>+ Tambah ke Bag</span>
             </button>
@@ -479,7 +479,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 type="button"
                 aria-label="3 columns grid"
                 onClick={() => setGridCols(3)}
-                className={`p-1 rounded-DEFAULT transition-colors cursor-pointer ${
+                className={`p-1 rounded-lg transition-colors cursor-pointer ${
                   gridCols === 3 ? 'bg-surface-card shadow-sm text-primary' : 'text-text-muted hover:text-primary'
                 }`}
               >
@@ -489,7 +489,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 type="button"
                 aria-label="4 columns grid"
                 onClick={() => setGridCols(4)}
-                className={`p-1 rounded-DEFAULT transition-colors cursor-pointer ${
+                className={`p-1 rounded-lg transition-colors cursor-pointer ${
                   gridCols === 4 ? 'bg-surface-card shadow-sm text-primary' : 'text-text-muted hover:text-primary'
                 }`}
               >
@@ -523,8 +523,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           }}
                           className={
                             isSelected
-                              ? 'min-w-8 h-8 px-2 rounded-DEFAULT bg-primary text-on-primary font-body-sm text-xs cursor-pointer'
-                              : 'min-w-8 h-8 px-2 rounded-DEFAULT bg-surface-card text-on-surface font-body-sm text-xs hover:bg-primary hover:text-on-primary transition-colors cursor-pointer'
+                              ? 'min-w-8 h-8 px-2 rounded-lg bg-primary text-on-primary font-body-sm text-xs cursor-pointer'
+                              : 'min-w-8 h-8 px-2 rounded-lg bg-surface-card text-on-surface font-body-sm text-xs hover:bg-primary hover:text-on-primary transition-colors cursor-pointer'
                           }
                         >
                           {label}
@@ -600,8 +600,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           }}
                           className={
                             isSelected
-                              ? 'px-2 py-1 bg-primary text-on-primary rounded-DEFAULT text-[11px] font-body-sm cursor-pointer'
-                              : 'px-2 py-1 bg-surface-card rounded-DEFAULT text-[11px] font-body-sm cursor-pointer hover:bg-surface-container'
+                              ? 'px-2.5 py-1 bg-primary text-on-primary rounded-lg text-[11px] font-body-sm cursor-pointer'
+                              : 'px-2.5 py-1 bg-surface-card rounded-lg text-[11px] font-body-sm cursor-pointer hover:bg-surface-container'
                           }
                         >
                           {range}
@@ -743,7 +743,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="px-6 py-3 bg-primary text-on-primary font-label-uppercase text-label-uppercase uppercase tracking-wider rounded-DEFAULT cursor-pointer"
+                className="px-6 py-3 bg-primary text-on-primary font-label-uppercase text-label-uppercase uppercase tracking-wider rounded-xl cursor-pointer"
               >
                 Reset Filter Sekarang
               </button>
@@ -766,7 +766,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-center">
             {/* Visual Craft Image */}
             <div className="lg:col-span-5 relative">
-              <div className="aspect-[4/3] rounded-DEFAULT overflow-hidden shadow-sm">
+              <div className="aspect-[4/3] rounded-2xl overflow-hidden shadow-sm border border-border-ecru">
                 <img
                   className="w-full h-full object-cover"
                   alt="Macro close up photography of high quality European woven flax fabric and bespoke tailor tape measure on wooden workbench"
@@ -776,7 +776,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   src={BRAND_ASSETS.editorialCraft}
                 />
               </div>
-              <div className="absolute -bottom-4 -right-4 bg-surface-card p-3 rounded-DEFAULT shadow-md hidden sm:block max-w-[200px]">
+              <div className="absolute -bottom-4 -right-4 bg-surface-card border border-border-ecru p-3 rounded-2xl shadow-md hidden sm:block max-w-[200px]">
                 <span className="font-label-uppercase text-[10px] text-secondary tracking-widest uppercase block mb-1">
                   TRANSPARANSI TOTAL
                 </span>
@@ -818,7 +818,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setManifestoModalOpen(true)}
-                  className="bg-primary text-on-primary px-6 py-3 font-label-uppercase text-label-uppercase uppercase tracking-wider rounded-DEFAULT hover:bg-neutral-800 transition-colors cursor-pointer"
+                  className="bg-primary text-on-primary px-6 py-3 font-label-uppercase text-label-uppercase uppercase tracking-wider rounded-xl hover:bg-neutral-800 transition-colors cursor-pointer"
                 >
                   BACA MANIFESTO FIT KAMI
                 </button>
@@ -886,7 +886,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     setActivePageNumber(num);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className={`w-8 h-8 rounded-DEFAULT transition-colors cursor-pointer ${
+                  className={`w-8 h-8 rounded-xl transition-colors cursor-pointer ${
                     safePageNumber === num
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface-card text-on-surface hover:bg-surface-container'
@@ -903,7 +903,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   setActivePageNumber(next);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="p-1 rounded-DEFAULT bg-surface-card text-on-surface hover:bg-surface-container transition-colors ml-1 cursor-pointer"
+                className="p-1 rounded-xl bg-surface-card text-on-surface hover:bg-surface-container transition-colors ml-1 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">chevron_right</span>
               </button>

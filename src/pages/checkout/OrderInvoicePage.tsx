@@ -103,7 +103,7 @@ export const OrderInvoicePage: React.FC = () => {
           className={getButtonClassName({ variant: 'outline', size: 'sm' })}
         >
           <span className="material-symbols-outlined text-[15px]">arrow_back</span>
-          Kembali ke Pembayaran
+          Kembali ke Detail Pesanan
         </Link>
         <Button variant="primary" size="md" onClick={() => window.print()}>
           <span className="material-symbols-outlined text-[16px]">print</span>
@@ -153,7 +153,7 @@ export const OrderInvoicePage: React.FC = () => {
               Informasi Pembayaran &amp; Kurir
             </h2>
             <p>
-              <span className="text-text-muted">Order ID:</span>{' '}
+              <span className="text-text-muted">Nomor Pesanan:</span>{' '}
               <strong className="font-mono text-primary">{order.id}</strong>
             </p>
             <p>
@@ -162,17 +162,11 @@ export const OrderInvoicePage: React.FC = () => {
                 {formatPaymentMethodLabel(order.paymentMethod, order.mayarPaymentMethod)}
               </strong>
             </p>
-            {order.mayarTransactionId && (
+            {(order.mayarVerifiedAt || order.paidAt) && (
               <p>
-                <span className="text-text-muted">Mayar TX ID:</span>{' '}
-                <strong className="font-mono text-primary">{order.mayarTransactionId}</strong>
-              </p>
-            )}
-            {order.mayarVerifiedAt && (
-              <p>
-                <span className="text-text-muted">Verifikasi Mayar:</span>{' '}
+                <span className="text-text-muted">Tanggal Bayar:</span>{' '}
                 <strong className="text-status-stock">
-                  Otomatis ({new Date(order.mayarVerifiedAt).toLocaleString('id-ID')})
+                  {new Date(order.mayarVerifiedAt || order.paidAt!).toLocaleString('id-ID')}
                 </strong>
               </p>
             )}

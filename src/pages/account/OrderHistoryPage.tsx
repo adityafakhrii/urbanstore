@@ -122,13 +122,13 @@ export const OrderHistoryPage: React.FC = () => {
                   >
                     {order.status === 'pending' && !expired
                       ? 'Bayar via Mayar.id'
-                      : 'Detail Pembayaran'}
+                      : 'Detail Pesanan'}
                   </Link>
                   <Link
                     to={`/orders/${encodeURIComponent(order.id)}/invoice`}
                     className={getButtonClassName({ variant: 'outline', size: 'sm' })}
                   >
-                    Invoice PDF
+                    Struk PDF
                   </Link>
                 </div>
               </article>

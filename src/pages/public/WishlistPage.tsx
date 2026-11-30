@@ -98,8 +98,9 @@ export const WishlistPage: React.FC = () => {
                   size="sm"
                   className="flex-1"
                   onClick={() => {
-                    addToBag(product, product.sizes[0] || 'M', product.colors[0]?.name);
-                    navigate('/cart');
+                    if (addToBag(product, product.sizes[0] || 'M', product.colors[0]?.name)) {
+                      navigate('/cart');
+                    }
                   }}
                 >
                   Masuk Keranjang

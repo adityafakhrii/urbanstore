@@ -113,7 +113,7 @@ export const Header: React.FC = () => {
               <span className="material-symbols-outlined text-[14px]">expand_more</span>
             </button>
             {currencyNotice && (
-              <div className="absolute right-0 mt-2 w-56 bg-surface-card border border-border-ecru p-3 shadow-md z-50 text-left">
+              <div className="absolute right-0 mt-2 w-56 bg-surface-card border border-border-ecru rounded-2xl p-3.5 shadow-md z-50 text-left">
                 <span className="font-label-uppercase text-[10px] uppercase tracking-wider text-secondary block mb-1">
                   LOKASI &amp; MATA UANG
                 </span>
@@ -135,7 +135,7 @@ export const Header: React.FC = () => {
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label="Toggle Menu"
-              className="xl:hidden p-1.5 text-on-surface hover:text-secondary transition-colors"
+              className="xl:hidden p-1.5 rounded-xl text-on-surface hover:text-secondary transition-colors"
             >
               <span className="material-symbols-outlined text-[22px]">
                 {mobileMenuOpen ? 'close' : 'menu'}

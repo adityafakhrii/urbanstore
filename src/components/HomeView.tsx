@@ -211,7 +211,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="p-6 flex flex-col flex-1 justify-between bg-surface-card">
                   <Link to={`/product/${featuredProduct.id}`} className="block">
                     <div className="flex items-center gap-2 mb-2">
-                      <span className="inline-block px-2 py-0.5 text-[10px] font-label-uppercase uppercase tracking-wider bg-surface-sand text-secondary font-medium">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-label-uppercase uppercase tracking-wider bg-surface-sand text-secondary font-medium">
                         {featuredProduct.fitScale}
                       </span>
                       <span className="text-body-sm text-[12px] text-text-muted">{featuredProduct.fabricType}</span>
@@ -236,7 +236,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {/* Right Column: 2x2 Modular Grid (7 cols) */}
               <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6 lg:gap-8">
                 {sideProducts.map((prod) => (
-                  <div key={prod.id} className="bg-surface-card border border-border-ecru flex flex-col group">
+                  <div key={prod.id} className="bg-surface-card border border-border-ecru rounded-2xl overflow-hidden flex flex-col group transition-all duration-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
                     <div className="relative w-full aspect-square overflow-hidden bg-surface-container-low">
                       <Link
                         to={`/product/${prod.id}`}
@@ -256,10 +256,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         type="button"
                         aria-label={`Simpan ${prod.name} ke wishlist`}
                         onClick={() => onToggleWishlist(prod.id)}
-                        className={`absolute top-3 right-3 transition-colors p-1 cursor-pointer ${
+                        className={`absolute top-3 right-3 p-1.5 rounded-full bg-surface-card/80 backdrop-blur-sm transition-colors cursor-pointer ${
                           wishlistIds.includes(prod.id)
                             ? 'text-error'
-                            : 'text-on-surface-variant hover:text-error'
+                            : 'text-on-surface hover:text-error'
                         }`}
                       >
                         <span aria-hidden="true" className="material-symbols-outlined text-[20px]">favorite</span>
@@ -293,7 +293,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           )}
 
           {/* Editorial Landscape Capsule Sub-Banner */}
-          <div className="mt-12 w-full relative border border-border-ecru bg-surface-sand overflow-hidden">
+          <div className="mt-12 w-full relative border border-border-ecru rounded-2xl bg-surface-sand overflow-hidden">
             <div className="grid grid-cols-1 md:grid-cols-12 items-center">
               <div className="p-8 sm:p-12 md:col-span-6 flex flex-col justify-center">
                 <span className="font-label-uppercase text-label-uppercase uppercase text-secondary tracking-[0.2em] mb-2">
@@ -308,7 +308,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div>
                   <Link
                     to="/bags"
-                    className="inline-flex items-center justify-center px-6 py-3 bg-primary text-on-primary font-label-uppercase text-label-uppercase uppercase tracking-[0.14em] hover:bg-neutral-800 transition-colors cursor-pointer"
+                    className="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-primary text-on-primary font-label-uppercase text-label-uppercase uppercase tracking-[0.14em] hover:bg-neutral-800 transition-colors cursor-pointer"
                   >
                     Explore Koleksi Kulit
                   </Link>
@@ -352,8 +352,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   onClick={() => setBestsellerFilter(tab)}
                   className={
                     bestsellerFilter === tab
-                      ? 'px-4 py-2 bg-primary text-on-primary font-label-uppercase text-[11px] uppercase tracking-wider rounded-DEFAULT whitespace-nowrap cursor-pointer'
-                      : 'px-4 py-2 bg-surface-card border border-border-ecru text-on-surface hover:border-primary font-label-uppercase text-[11px] uppercase tracking-wider rounded-DEFAULT transition-colors whitespace-nowrap cursor-pointer'
+                      ? 'px-4 py-2 bg-primary text-on-primary font-label-uppercase text-[11px] uppercase tracking-wider rounded-full whitespace-nowrap cursor-pointer'
+                      : 'px-4 py-2 bg-surface-card border border-border-ecru text-on-surface hover:border-primary font-label-uppercase text-[11px] uppercase tracking-wider rounded-full transition-colors whitespace-nowrap cursor-pointer'
                   }
                 >
                   {tab}
@@ -364,7 +364,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           {/* 4-Column Product Grid */}
           {visibleBestsellerProducts.length === 0 ? (
-            <div className="bg-surface-card border border-border-ecru p-10 text-center text-sm text-text-muted">
+            <div className="bg-surface-card border border-border-ecru rounded-2xl p-10 text-center text-sm text-text-muted">
               Belum ada produk pada kategori ini.
             </div>
           ) : (
@@ -379,12 +379,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
               return (
                 <div
                   key={product.id}
-                  className="bg-surface-card border border-border-ecru flex flex-col group transition-all duration-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)]"
+                  className="bg-surface-card border border-border-ecru rounded-2xl overflow-hidden flex flex-col group transition-all duration-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)]"
                 >
                   <div className="relative w-full aspect-[3/4] overflow-hidden bg-surface-container">
                     {firstBadge && (
                       <span
-                        className={`absolute top-3 left-3 z-10 font-label-uppercase text-[10px] tracking-wider px-2 py-0.5 font-semibold pointer-events-none ${
+                        className={`absolute top-3 left-3 z-10 font-label-uppercase text-[10px] tracking-wider px-2.5 py-0.5 rounded-full font-semibold pointer-events-none ${
                           firstBadge.variant === 'secondary'
                             ? 'bg-secondary text-on-secondary'
                             : 'bg-primary text-on-primary'

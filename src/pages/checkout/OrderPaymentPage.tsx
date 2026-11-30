@@ -11,7 +11,6 @@ import {
   createMayarPaymentForOrder,
 } from '../../services/mayarService';
 import {
-  MAYAR_SUPPORTED_CHANNELS,
   formatCountdown,
   formatCourierLabel,
   formatPaymentMethodLabel,
@@ -42,15 +41,15 @@ export const OrderPaymentPage: React.FC = () => {
   const { orderNumber } = useParams<{ orderNumber: string }>();
   usePageSeo({
     title: orderNumber
-      ? `Pembayaran Order #${orderNumber} — UrbanStore Indonesia`
-      : 'Pembayaran Pesanan — UrbanStore Indonesia',
-    description: 'Status dan pembayaran pesanan via Mayar.id Payment Gateway UrbanStore Indonesia.',
+      ? `Pesanan #${orderNumber} — UrbanStore Indonesia`
+      : 'Detail Pesanan — UrbanStore Indonesia',
+    description: 'Detail pesanan dan status pembayaran UrbanStore Indonesia.',
     path: `/orders/${encodeURIComponent(orderNumber || '')}/payment`,
     noindex: true,
   });
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { orders, useSupabaseDb, updateOrder, loadCatalog, showToast } = useStore();
+  const { orders, catalogLoaded, useSupabaseDb, updateOrder, loadCatalog, showToast } = useStore();
 
   const localMatch = orders.find((o) => o.id === orderNumber);
   const [fetchedOrder, setFetchedOrder] = useState<OrderRecord | null>(null);
@@ -76,7 +75,14 @@ export const OrderPaymentPage: React.FC = () => {
   }, [orderNumber, useSupabaseDb, updateOrder]);
 
   useEffect(() => {
-    if (!orderNumber || !useSupabaseDb) {
+    if (!orderNumber) {
+      setLoadingOrder(false);
+      return;
+    }
+    if (!catalogLoaded) {
+      return;
+    }
+    if (!useSupabaseDb) {
       setLoadingOrder(false);
       return;
     }
@@ -138,15 +144,15 @@ export const OrderPaymentPage: React.FC = () => {
 
       if (res.updated && res.status === 'paid') {
         void loadCatalog();
-        showToast('Pembayaran LUNAS & terverifikasi otomatis oleh Mayar.id!');
+        showToast('Pembayaran berhasil dikonfirmasi!');
       } else if (res.updated && res.status === 'expired') {
         void loadCatalog();
-        showToast('Pembayaran kedaluwarsa. Stok produk telah dikembalikan otomatis.');
+        showToast('Batas waktu pembayaran berakhir. Stok produk telah dikembalikan.');
       } else if (!silent) {
         if (res.status === 'paid') {
-          showToast('Pembayaran sudah terkonfirmasi LUNAS oleh Mayar.id.');
+          showToast('Pembayaran pesanan ini sudah lunas.');
         } else {
-          showToast('Status saat ini masih menunggu pembayaran di Mayar.id.');
+          showToast('Menunggu pembayaran diselesaikan di Mayar.id.');
         }
       }
     },
@@ -216,20 +222,25 @@ export const OrderPaymentPage: React.FC = () => {
     updateOrder(updated);
 
     if (res.alreadyPaid) {
-      showToast('Pesanan ini sudah LUNAS dan terverifikasi!');
+      showToast('Pesanan ini sudah dibayar dan dikonfirmasi lunas!');
       return;
     }
 
-    showToast('Link pembayaran Mayar.id berhasil disiapkan!');
+    if (res.paymentLink) {
+      window.location.assign(res.paymentLink);
+      return;
+    }
+
+    showToast('Halaman pembayaran Mayar.id siap dibuka!');
   };
 
-  if (loadingOrder) {
+  if (!catalogLoaded || loadingOrder) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="text-center space-y-2">
           <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="font-label-uppercase text-[11px] uppercase tracking-widest text-secondary">
-            Memuat detail pembayaran Mayar.id...
+            Memuat detail pesanan...
           </p>
         </div>
       </div>
@@ -274,9 +285,9 @@ export const OrderPaymentPage: React.FC = () => {
       <div className="bg-surface-card border border-border-ecru rounded-2xl p-5 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="font-label-uppercase text-[10px] uppercase tracking-widest text-secondary block mb-1">
-            PEMBAYARAN OTOMATIS · MAYAR.ID PAYMENT GATEWAY
+            DETAIL PESANAN · URBANSTORE
           </span>
-          <h1 className="font-headline-sm text-2xl text-primary">Order #{order.id}</h1>
+          <h1 className="font-headline-sm text-2xl text-primary">Pesanan #{order.id}</h1>
           <p className="text-xs text-text-muted mt-1">
             Dibuat pada {order.createdAt} · Penerima: {order.fullName}
           </p>
@@ -288,19 +299,26 @@ export const OrderPaymentPage: React.FC = () => {
             className={getButtonClassName({ variant: 'outline', size: 'sm' })}
           >
             <span className="material-symbols-outlined text-[15px]">description</span>
-            Lihat Invoice / PDF
+            Cetak Struk / PDF
           </Link>
         </div>
       </div>
 
+      {/* Confirming payment right after return from Mayar */}
+      {order.status === 'pending' && checkingStatus && (
+        <AlertBanner variant="info" title="Memeriksa Status Pembayaran...">
+          Mohon tunggu sebentar, kami sedang mengonfirmasi pembayaranmu.
+        </AlertBanner>
+      )}
+
       {/* 1-Hour Countdown while pending */}
-      {order.status === 'pending' && (
+      {order.status === 'pending' && !checkingStatus && (
         <AlertBanner
           variant={expired ? 'error' : 'warning'}
           title={
             expired
-              ? 'Batas Waktu Pembayaran Telah Berakhir'
-              : 'Selesaikan Pembayaran via Mayar.id Sebelum Waktu Habis'
+              ? 'Batas Waktu Pembayaran Berakhir'
+              : 'Menunggu Pembayaran'
           }
           action={
             <span className="font-mono text-2xl font-bold tracking-wider">
@@ -309,35 +327,31 @@ export const OrderPaymentPage: React.FC = () => {
           }
         >
           {expired
-            ? 'Order ini telah melewati batas waktu 60 menit dan stok produk dikembalikan otomatis.'
-            : 'Stok produk telah diamankan untukmu selama 60 menit. Setelah dibayar, status berubah LUNAS otomatis.'}
+            ? 'Pesanan ini telah melewati batas waktu pembayaran.'
+            : 'Selesaikan pembayaran melalui Mayar.id sebelum waktu habis.'}
         </AlertBanner>
       )}
 
       {gatewayError && <AlertBanner variant="error">{gatewayError}</AlertBanner>}
 
-      {/* Main Mayar Gateway Panel */}
+      {/* Order Payment & Items Panel */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-        <section className="md:col-span-7 bg-surface-card border border-border-ecru rounded-2xl p-5 sm:p-6 space-y-5">
+        <section className="md:col-span-6 bg-surface-card border border-border-ecru rounded-2xl p-5 sm:p-6 space-y-5">
           <div className="flex items-center justify-between gap-3 border-b border-border-ecru pb-3">
             <h2 className="font-label-uppercase text-[11px] uppercase tracking-widest text-secondary">
-              Status &amp; Aksi Pembayaran Mayar.id
+              Status Pembayaran
             </h2>
-            <span className="inline-flex items-center gap-1 text-[11px] text-status-stock font-medium">
-              <span className="material-symbols-outlined text-[15px]">verified_user</span>
-              Auto-Verify
-            </span>
           </div>
 
           <div className="bg-surface border border-border-ecru rounded-xl p-4 flex items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] text-text-muted">Total Tagihan</p>
+              <p className="text-[11px] text-text-muted">Total Pembayaran</p>
               <p className="font-mono text-xl sm:text-2xl font-bold text-primary">
                 {formatRupiah(order.total)}
               </p>
             </div>
             <div className="text-right text-xs">
-              <p className="text-text-muted">Gateway</p>
+              <p className="text-text-muted">Metode Bayar</p>
               <p className="font-medium text-primary">
                 {formatPaymentMethodLabel(order.paymentMethod, order.mayarPaymentMethod)}
               </p>
@@ -345,25 +359,19 @@ export const OrderPaymentPage: React.FC = () => {
           </div>
 
           {isPaid ? (
-            <AlertBanner variant="success" title="Pembayaran Berhasil & Terverifikasi Otomatis">
-              Pembayaran pesanan ini telah dikonfirmasi oleh <strong>Mayar.id</strong>. Pesanan kamu
-              langsung masuk antrean pengemasan Atelier.
-              {order.mayarTransactionId && (
-                <p className="mt-1.5 font-mono text-[11px]">
-                  Mayar TX ID: <strong>{order.mayarTransactionId}</strong>
-                </p>
-              )}
+            <AlertBanner variant="success" title="Terima Kasih! Pembayaran Berhasil">
+              Pembayaran untuk pesananmu sudah kami terima dan pesananmu segera diproses.
               {(order.mayarVerifiedAt || order.paidAt) && (
-                <p className="mt-0.5 text-[11px]">
-                  Terverifikasi pada:{' '}
+                <p className="mt-1 text-[11px]">
+                  Dibayar pada:{' '}
                   {new Date(order.mayarVerifiedAt || order.paidAt!).toLocaleString('id-ID')}
                 </p>
               )}
             </AlertBanner>
           ) : isClosed ? (
             <AlertBanner variant="error" title="Pesanan Tidak Aktif">
-              Pesanan ini berstatus <strong>{badge.label}</strong>. Stok produk telah dikembalikan ke
-              katalog. Silakan buat pesanan baru jika masih ingin berbelanja.
+              Pesanan ini berstatus <strong>{badge.label}</strong>. Silakan buat pesanan baru jika
+              masih ingin berbelanja.
             </AlertBanner>
           ) : (
             <div className="space-y-4">
@@ -380,36 +388,22 @@ export const OrderPaymentPage: React.FC = () => {
                     <span className="material-symbols-outlined text-[18px]">payments</span>
                     Bayar Sekarang di Mayar.id →
                   </a>
-                  <div className="flex flex-wrap gap-2.5">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={checkingStatus}
-                      onClick={() => void handleCheckPaymentStatus(false)}
-                      className="flex-1"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">sync</span>
-                      {checkingStatus ? 'Memeriksa Mayar...' : 'Cek Status Pembayaran'}
-                    </Button>
-                    <a
-                      href={order.mayarPaymentLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={getButtonClassName({
-                        variant: 'outline',
-                        size: 'sm',
-                      })}
-                    >
-                      Buka di Tab Baru ↗
-                    </a>
-                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    fullWidth
+                    disabled={checkingStatus}
+                    onClick={() => void handleCheckPaymentStatus(false)}
+                  >
+                    <span className="material-symbols-outlined text-[16px]">sync</span>
+                    {checkingStatus ? 'Memeriksa Status...' : 'Perbarui Status Pembayaran'}
+                  </Button>
                 </div>
               ) : (
                 <div className="space-y-3">
                   <AlertBanner variant="warning">
-                    Link pembayaran Mayar.id belum terbentuk untuk order ini. Klik tombol di bawah
-                    untuk membuat link pembayaran resmi Mayar.id.
+                    Halaman pembayaran Mayar.id belum terbuka. Klik tombol di bawah untuk melanjutkan pembayaran.
                   </AlertBanner>
                   <Button
                     type="button"
@@ -419,16 +413,10 @@ export const OrderPaymentPage: React.FC = () => {
                     disabled={creatingLink || !useSupabaseDb}
                     onClick={() => void handleGenerateMayarLink(true)}
                   >
-                    <span className="material-symbols-outlined text-[18px]">add_card</span>
-                    {creatingLink ? 'Menghubungkan ke Mayar.id...' : 'Buat Link Pembayaran Mayar.id'}
+                    <span className="material-symbols-outlined text-[18px]">payments</span>
+                    {creatingLink ? 'Mengarahkan ke Mayar.id...' : 'Bayar via Mayar.id'}
                   </Button>
                 </div>
-              )}
-
-              {order.mayarInvoiceId && (
-                <p className="text-[11px] text-text-muted font-mono">
-                  Ref Invoice Mayar: {order.mayarInvoiceId}
-                </p>
               )}
             </div>
           )}
@@ -449,44 +437,72 @@ export const OrderPaymentPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Supported Channels & How It Works */}
-        <section className="md:col-span-5 bg-surface-card border border-border-ecru rounded-2xl p-5 sm:p-6 space-y-4">
+        {/* Order Items & Cost Summary */}
+        <section className="md:col-span-6 bg-surface-card border border-border-ecru rounded-2xl p-5 sm:p-6 space-y-4">
           <h2 className="font-label-uppercase text-[11px] uppercase tracking-widest text-secondary border-b border-border-ecru pb-3">
-            Channel &amp; Cara Bayar
+            Ringkasan Produk ({order.itemsCount} Item)
           </h2>
 
-          <ul className="space-y-2 text-xs text-primary">
-            {MAYAR_SUPPORTED_CHANNELS.map((channel) => (
-              <li key={channel} className="flex items-start gap-2">
-                <span className="material-symbols-outlined text-[16px] text-status-stock mt-0.5 shrink-0">
-                  check_circle
-                </span>
-                <span>{channel}</span>
-              </li>
-            ))}
-          </ul>
+          {order.items && order.items.length > 0 ? (
+            <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
+              {order.items.map((item, idx) => (
+                <div
+                  key={`${item.productSku}-${idx}`}
+                  className="flex items-start justify-between gap-3 pb-3 border-b border-border-ecru/60 last:border-b-0 last:pb-0 text-xs"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium text-primary">{item.productName}</p>
+                    <p className="text-[11px] text-text-muted mt-0.5">
+                      {item.color} · Size {item.size} · {item.quantity}x
+                    </p>
+                  </div>
+                  <span className="font-medium text-primary shrink-0">
+                    {formatRupiah(item.lineTotal)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-text-muted">Pesanan {order.itemsCount} item produk kurasi UrbanStore.</p>
+          )}
 
-          <div className="pt-3 border-t border-border-ecru space-y-2 text-[11px] text-text-muted leading-relaxed">
-            <p className="font-label-uppercase text-[10px] uppercase tracking-wider text-secondary">
-              Alur Verifikasi Otomatis
-            </p>
-            <ol className="list-decimal pl-4 space-y-1">
-              <li>Klik tombol <strong>Bayar Sekarang di Mayar.id</strong>.</li>
-              <li>Pilih metode bayar (QRIS / Virtual Account / E-Wallet / Kartu) dan selesaikan transaksi.</li>
-              <li>Kamu akan diarahkan kembali ke halaman ini dan status pesanan otomatis berubah menjadi <strong>Lunas</strong> tanpa upload bukti manual.</li>
-            </ol>
+          <div className="pt-3 border-t border-border-ecru space-y-1.5 text-xs">
+            {typeof order.subtotal === 'number' && (
+              <div className="flex justify-between text-text-muted">
+                <span>Subtotal</span>
+                <span>{formatRupiah(order.subtotal)}</span>
+              </div>
+            )}
+            {typeof order.discount === 'number' && order.discount > 0 && (
+              <div className="flex justify-between text-status-stock">
+                <span>Diskon Promo</span>
+                <span>-{formatRupiah(order.discount)}</span>
+              </div>
+            )}
+            <div className="flex justify-between text-text-muted">
+              <span>Pengiriman ({formatCourierLabel(order.courier)})</span>
+              <span>
+                {!order.shippingCost || order.shippingCost === 0
+                  ? 'Gratis'
+                  : formatRupiah(order.shippingCost)}
+              </span>
+            </div>
+            <div className="flex justify-between text-sm font-semibold text-primary pt-2 border-t border-border-ecru">
+              <span>Total</span>
+              <span>{formatRupiah(order.total)}</span>
+            </div>
           </div>
         </section>
       </div>
 
-      {/* Shipping & Items Summary */}
+      {/* Shipping Summary */}
       <section className="bg-surface-card border border-border-ecru rounded-2xl p-5 sm:p-6 space-y-4">
         <h2 className="font-label-uppercase text-[11px] uppercase tracking-widest text-secondary border-b border-border-ecru pb-3">
-          Detail Pengiriman &amp; Item
+          Informasi Pengiriman
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
           <div>
-            <p className="text-text-muted mb-1">Alamat Pengiriman</p>
+            <p className="text-text-muted mb-1">Penerima &amp; Alamat</p>
             <p className="text-primary font-medium">
               {order.fullName} ({order.whatsapp})
             </p>
@@ -506,7 +522,7 @@ export const OrderPaymentPage: React.FC = () => {
             )}
           </div>
           <div>
-            <p className="text-text-muted mb-1">Ekspedisi &amp; No. Resi</p>
+            <p className="text-text-muted mb-1">Layanan &amp; Status Kirim</p>
             <p className="text-primary font-medium">
               {order.shippingExpedition
                 ? `${order.shippingExpedition} (${formatCourierLabel(order.courier)})`
@@ -514,14 +530,14 @@ export const OrderPaymentPage: React.FC = () => {
             </p>
             <p className="text-text-muted mt-0.5">
               {order.courier === 'free'
-                ? 'Pengambilan langsung ke tempat barang (Atelier UrbanStore) — Gratis Ongkir.'
+                ? 'Ambil langsung di toko UrbanStore.'
                 : order.trackingNumber ? (
                     <>
                       No. Resi:{' '}
                       <span className="font-mono text-primary font-medium">{order.trackingNumber}</span>
                     </>
                   ) : (
-                    'No. Resi: Menunggu pengiriman'
+                    'No. Resi akan muncul setelah paket dikirim.'
                   )}
             </p>
           </div>

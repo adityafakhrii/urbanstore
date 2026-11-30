@@ -150,7 +150,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   key={idx}
                   type="button"
                   onClick={() => setActiveImage(imgUrl)}
-                  className={`relative aspect-[3/4] w-20 sm:w-full bg-surface-card overflow-hidden border transition-all cursor-pointer ${
+                  className={`relative aspect-[3/4] w-20 sm:w-full rounded-xl bg-surface-card overflow-hidden border transition-all cursor-pointer ${
                     activeImage === imgUrl ? 'border-primary ring-1 ring-primary' : 'border-border-ecru opacity-75 hover:opacity-100'
                   }`}
                 >
@@ -178,7 +178,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 {product.badges.map((b, i) => (
                   <span
                     key={i}
-                    className={`px-2.5 py-1 font-label-uppercase text-[10px] tracking-widest uppercase rounded-DEFAULT ${
+                    className={`px-3 py-1 font-label-uppercase text-[10px] tracking-widest uppercase rounded-full ${
                       b.variant === 'primary'
                         ? 'bg-primary text-on-primary'
                         : b.variant === 'secondary'
@@ -294,7 +294,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                         setSelectedSize(isSelected ? '' : sz);
                         setSizeError(null);
                       }}
-                      className={`min-w-[44px] h-11 px-3 flex items-center justify-center font-body-md text-body-md border rounded-DEFAULT transition-all ${
+                      className={`min-w-[44px] h-11 px-3 flex items-center justify-center font-body-md text-body-md border rounded-xl transition-all ${
                         isDisabled
                           ? 'border-border-ecru bg-surface-container-low text-text-muted opacity-40 line-through cursor-not-allowed'
                           : isSelected
@@ -316,7 +316,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               )}
 
               {/* Fit Meter Indicator */}
-              <div className="mt-4 p-3.5 bg-surface-sand rounded-DEFAULT border border-border-ecru">
+              <div className="mt-4 p-3.5 bg-surface-sand rounded-xl border border-border-ecru">
                 <div className="flex justify-between font-label-uppercase text-[10px] uppercase tracking-wider text-text-muted mb-1.5">
                   <span className={product.fitScale === 'Slim Fit' ? 'text-primary font-bold' : ''}>Slim Fit</span>
                   <span className={product.fitScale === 'Pas Banget' ? 'text-primary font-bold' : ''}>Pas Banget</span>
@@ -343,7 +343,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 type="button"
                 disabled={isOutOfStock}
                 onClick={handleAddClick}
-                className="w-full h-12 bg-primary text-on-primary font-label-uppercase text-label-uppercase uppercase tracking-[0.14em] rounded-DEFAULT hover:bg-neutral-800 transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-full h-12 bg-primary text-on-primary font-label-uppercase text-label-uppercase uppercase tracking-[0.14em] rounded-xl hover:bg-neutral-800 transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <span className="material-symbols-outlined text-[18px]">shopping_bag</span>
                 <span>{isOutOfStock ? 'Stok Varian Habis' : `Masukin Bag (${product.priceFormatted})`}</span>
@@ -353,7 +353,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 type="button"
                 disabled={isOutOfStock}
                 onClick={handleBuyNowClick}
-                className="w-full h-12 bg-surface-card border border-primary text-primary font-label-uppercase text-label-uppercase uppercase tracking-[0.14em] rounded-DEFAULT hover:bg-surface-sand transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-full h-12 bg-surface-card border border-primary text-primary font-label-uppercase text-label-uppercase uppercase tracking-[0.14em] rounded-xl hover:bg-surface-sand transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <span>Gas Checkout Sekarang</span>
                 <span className="material-symbols-outlined text-[16px]">bolt</span>
@@ -464,7 +464,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             <div
               key={rel.id}
               onClick={() => onSelectProduct(rel)}
-              className="group bg-surface-card border border-border-ecru overflow-hidden cursor-pointer flex flex-col"
+              className="group bg-surface-card border border-border-ecru rounded-2xl overflow-hidden cursor-pointer flex flex-col transition-all duration-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)]"
             >
               <div className="relative aspect-[3/4] bg-surface-container-low overflow-hidden">
                 <img

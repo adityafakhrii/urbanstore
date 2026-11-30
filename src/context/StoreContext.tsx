@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { PRODUCTS, Product } from '../data/products';
 import { STORAGE_KEYS, loadFromStorage, saveToStorage } from '../utils/storage';
 import { useAuth } from './AuthContext';
@@ -29,7 +30,7 @@ interface StoreContextValue {
   dismissToast: () => void;
   showToast: (msg: string) => void;
   loadCatalog: () => Promise<void>;
-  addToBag: (product: Product, size: string, colorName?: string) => void;
+  addToBag: (product: Product, size: string, colorName?: string) => boolean;
   updateQuantity: (productId: string, size: string, color: string, delta: number) => void;
   removeCartItem: (productId: string, size: string, color: string) => void;
   clearCart: () => void;
@@ -41,14 +42,14 @@ interface StoreContextValue {
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const [catalogLoaded, setCatalogLoaded] = useState<boolean>(false);
   const [useSupabaseDb, setUseSupabaseDb] = useState<boolean>(false);
 
-  const [cartItems, setCartItems] = useState<CartItem[]>(() =>
-    loadFromStorage<CartItem[]>(STORAGE_KEYS.cart, [])
-  );
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [wishlistIds, setWishlistIds] = useState<string[]>(() =>
     loadFromStorage<string[]>(STORAGE_KEYS.wishlist, [])
   );
@@ -72,11 +73,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     void loadCatalog();
   }, [loadCatalog]);
 
+  // Guests cannot hold cart items
+  useEffect(() => {
+    if (!authLoading && !user) {
+      setCartItems([]);
+      saveToStorage(STORAGE_KEYS.cart, []);
+    }
+  }, [authLoading, user]);
+
   // Restore guest local storage on logout
   useEffect(() => {
     const currentId = user?.id ?? null;
     if (prevUserIdRef.current && !currentId) {
-      setCartItems(loadFromStorage<CartItem[]>(STORAGE_KEYS.cart, []));
+      setCartItems([]);
+      saveToStorage(STORAGE_KEYS.cart, []);
       setWishlistIds(loadFromStorage<string[]>(STORAGE_KEYS.wishlist, []));
       setOrders(loadFromStorage<OrderRecord[]>(STORAGE_KEYS.orders, []));
     }
@@ -89,11 +99,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     let active = true;
 
     const syncUserData = async () => {
-      const guestCart = loadFromStorage<CartItem[]>(STORAGE_KEYS.cart, []);
       const guestWishlist = loadFromStorage<string[]>(STORAGE_KEYS.wishlist, []);
 
       const [syncedCart, syncedWishlist, dbOrders] = await Promise.all([
-        syncGuestCartToDb(user.id, guestCart, products),
+        syncGuestCartToDb(user.id, [], products),
         syncGuestWishlistToDb(user.id, guestWishlist),
         fetchCustomerOrders(user.id),
       ]);
@@ -112,9 +121,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
   }, [user, useSupabaseDb, products]);
 
-  // Guest local persistence
+  // Local persistence only for authenticated sessions without Supabase DB
   useEffect(() => {
-    if (!user || !useSupabaseDb) {
+    if (user && !useSupabaseDb) {
       saveToStorage(STORAGE_KEYS.cart, cartItems);
     }
   }, [cartItems, user, useSupabaseDb]);
@@ -145,7 +154,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const dismissToast = useCallback(() => setToastMessage(null), []);
 
   const addToBag = useCallback(
-    (product: Product, size: string, colorName?: string) => {
+    (product: Product, size: string, colorName?: string): boolean => {
+      if (!user) {
+        const redirectTarget = encodeURIComponent(location.pathname + location.search);
+        showToast('Silakan masuk akun terlebih dahulu untuk menambahkan barang ke keranjang.');
+        navigate(`/login?redirect=${redirectTarget}`);
+        return false;
+      }
+
       const color = colorName || product.colors[0]?.name || 'Default';
       let nextQuantity = 1;
       setCartItems((prev) => {
@@ -163,16 +179,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
         return [...prev, { product, size, color, quantity: 1 }];
       });
-      if (user && useSupabaseDb) {
+      if (useSupabaseDb) {
         void upsertCartItemInDb(user.id, product.id, size, color, nextQuantity);
       }
       showToast(`✓ ${product.name} (${color}, Size ${size}) masuk ke Bag!`);
+      return true;
     },
-    [user, useSupabaseDb, showToast]
+    [user, useSupabaseDb, showToast, navigate, location.pathname, location.search]
   );
 
   const updateQuantity = useCallback(
     (productId: string, size: string, color: string, delta: number) => {
+      if (!user) return;
       let nextQuantityForDb: number | null = null;
       setCartItems((prev) =>
         prev

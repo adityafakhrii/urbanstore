@@ -12,7 +12,6 @@ import {
 import { createMayarPaymentForOrder } from '../../services/mayarService';
 import {
   INDO_PROVINCES,
-  MAYAR_SUPPORTED_CHANNELS,
   formatCourierLabel,
 } from '../../utils/payment';
 import { handleImageError } from '../../utils/storage';
@@ -62,7 +61,8 @@ export const CheckoutPage: React.FC = () => {
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [courier, setCourier] = useState<CourierType>('reguler');
   const [submitting, setSubmitting] = useState(false);
-  const [submittingLabel, setSubmittingLabel] = useState('Membuat Pesanan...');
+  const [redirectingToMayar, setRedirectingToMayar] = useState(false);
+  const [submittingLabel, setSubmittingLabel] = useState('Memproses Pesanan...');
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -185,12 +185,11 @@ export const CheckoutPage: React.FC = () => {
       // Refresh catalog stock right after atomic DB reservation
       void loadCatalog();
 
-      setSubmittingLabel('Menghubungkan ke Mayar.id...');
+      setSubmittingLabel('Mengarahkan ke Mayar.id...');
       const mayarRes = await createMayarPaymentForOrder({
         orderId: res.order.dbId,
         orderNumber: res.order.id,
       });
-      setSubmitting(false);
 
       const finalOrder: OrderRecord = {
         ...res.order,
@@ -202,18 +201,29 @@ export const CheckoutPage: React.FC = () => {
         paymentExpiresAt: mayarRes.expiredAt || res.order.paymentExpiresAt,
       };
 
+      if (mayarRes.ok && mayarRes.paymentLink && !mayarRes.alreadyPaid) {
+        setRedirectingToMayar(true);
+        addOrder(finalOrder);
+        clearCart();
+        window.location.assign(mayarRes.paymentLink);
+        return;
+      }
+
+      setSubmitting(false);
       addOrder(finalOrder);
       clearCart();
 
-      if (mayarRes.ok && mayarRes.paymentLink) {
-        showToast(`Pesanan ${finalOrder.id} siap dibayar melalui Mayar.id!`);
-      } else {
-        showToast(`Pesanan ${finalOrder.id} dibuat. Klik ulang buat link Mayar di halaman bayar.`);
+      if (mayarRes.alreadyPaid) {
+        navigate(`/orders/${encodeURIComponent(finalOrder.id)}/payment`, { replace: true });
+        return;
       }
 
       navigate(`/orders/${encodeURIComponent(finalOrder.id)}/payment`, {
         replace: true,
-        state: mayarRes.error ? { mayarInitError: mayarRes.error } : undefined,
+        state: {
+          mayarInitError:
+            mayarRes.error || 'Halaman pembayaran Mayar.id gagal dibuka otomatis. Silakan klik bayar di bawah.',
+        },
       });
       return;
     }
@@ -261,6 +271,20 @@ export const CheckoutPage: React.FC = () => {
     showToast(`Pesanan ${newOrder.id} berhasil dibuat!`);
     navigate(`/orders/${encodeURIComponent(newOrder.id)}/payment`, { replace: true });
   };
+
+  if (redirectingToMayar) {
+    return (
+      <div className="max-w-xl mx-auto px-5 sm:px-8 py-16 text-center">
+        <div className="border border-border-ecru rounded-2xl bg-surface-card p-10 space-y-4">
+          <div className="w-9 h-9 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+          <h1 className="font-headline-sm text-2xl text-primary">Mengalihkan ke Mayar.id</h1>
+          <p className="font-body-sm text-text-muted max-w-md mx-auto">
+            Pesananmu sudah tercatat. Kamu sedang diarahkan ke halaman pembayaran Mayar.id...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (cartItems.length === 0) {
     return (
@@ -347,22 +371,22 @@ export const CheckoutPage: React.FC = () => {
 
           <section className="bg-surface-card border border-border-ecru rounded-2xl p-5 sm:p-6 space-y-4">
             <h2 className="font-label-uppercase text-[11px] uppercase tracking-widest text-secondary border-b border-border-ecru pb-3">
-              02 · Layanan Pengiriman (Pilih Opsi Ongkir)
+              02 · Layanan Pengiriman
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {[
                 {
                   id: 'free' as const,
-                  label: 'Ambil di Tempat (Gratis Ongkir)',
-                  cost: 'Rp 0 · Ambil Langsung di Toko',
+                  label: 'Ambil di Tempat',
+                  cost: 'Gratis',
                 },
                 {
                   id: 'reguler' as const,
                   label: 'Reguler (2-4 Hari)',
                   cost: subtotal >= 500000 ? 'Gratis' : formatRupiah(18000),
                 },
-                { id: 'sameday' as const, label: 'Same-Day Jabodetabek', cost: formatRupiah(20000) },
+                { id: 'sameday' as const, label: 'Same-Day', cost: formatRupiah(20000) },
                 { id: 'instant' as const, label: 'Instant (2-3 Jam)', cost: formatRupiah(35000) },
               ].map((opt) => (
                 <button
@@ -382,19 +406,16 @@ export const CheckoutPage: React.FC = () => {
             </div>
 
             {isPickup && (
-              <div className="space-y-4 pt-1">
-                <AlertBanner variant="info" title="Ambil Langsung di Tempat (Gratis Ongkir)">
-                  Gratis ongkos kirim karena pesanan diambil langsung ke lokasi toko/atelier
-                  UrbanStore. Form alamat pengiriman disembunyikan karena tidak diperlukan. Info
-                  kesiapan pengambilan akan dikirim melalui WhatsApp setelah pembayaran terkonfirmasi
-                  lunas.
+              <div className="space-y-3 pt-1">
+                <AlertBanner variant="info">
+                  Ambil langsung di toko UrbanStore tanpa ongkos kirim.
                 </AlertBanner>
                 <InputField
                   label="Catatan Pengambilan (Opsional)"
                   type="text"
                   value={deliveryNotes}
                   onChange={(e) => setDeliveryNotes(e.target.value)}
-                  placeholder="Misal: Rencana ambil besok sore / diambil oleh kurir pribadi"
+                  placeholder="Misal: Rencana ambil besok sore"
                 />
               </div>
             )}
@@ -463,43 +484,21 @@ export const CheckoutPage: React.FC = () => {
             </section>
           )}
 
-          <section className="bg-surface-card border border-border-ecru rounded-2xl p-5 sm:p-6 space-y-5">
+          <section className="bg-surface-card border border-border-ecru rounded-2xl p-5 sm:p-6 space-y-4">
             <h2 className="font-label-uppercase text-[11px] uppercase tracking-widest text-secondary border-b border-border-ecru pb-3">
-              {isPickup ? '03' : '04'} · Metode Pembayaran Otomatis
+              {isPickup ? '03' : '04'} · Metode Pembayaran
             </h2>
 
-            <div>
-              <div className="p-4 border-2 border-primary bg-surface-sand/60 rounded-2xl space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className="font-headline-sm text-sm text-primary">
-                        Mayar.id Payment Gateway
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full bg-status-stock/15 text-status-stock font-label-uppercase text-[9px] uppercase tracking-wider font-semibold">
-                        Verifikasi Otomatis
-                      </span>
-                    </div>
-                    <p className="font-body-sm text-xs text-text-muted">
-                      Pilih channel pembayaran favoritmu langsung di halaman checkout aman Mayar.id tanpa perlu upload bukti transfer.
-                    </p>
-                  </div>
-                  <span className="material-symbols-outlined text-[22px] text-primary shrink-0">
-                    verified_user
-                  </span>
-                </div>
-
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-2 border-t border-border-ecru text-[11px] text-primary">
-                  {MAYAR_SUPPORTED_CHANNELS.map((ch) => (
-                    <li key={ch} className="flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-[14px] text-status-stock">
-                        check_circle
-                      </span>
-                      <span>{ch}</span>
-                    </li>
-                  ))}
-                </ul>
+            <div className="p-4 border border-primary bg-surface-sand/60 rounded-xl flex items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <p className="font-headline-sm text-sm text-primary">Mayar.id</p>
+                <p className="font-body-sm text-xs text-text-muted">
+                  Pembayaran aman diarahkan otomatis ke halaman mayar.id.
+                </p>
               </div>
+              <span className="material-symbols-outlined text-[22px] text-primary shrink-0">
+                verified_user
+              </span>
             </div>
           </section>
         </form>
@@ -617,11 +616,11 @@ export const CheckoutPage: React.FC = () => {
             fullWidth
             disabled={submitting}
           >
-            {submitting ? submittingLabel : 'Lanjut Bayar via Mayar.id'}
+            {submitting ? submittingLabel : 'Bayar Sekarang'}
           </Button>
 
           <p className="text-[11px] text-text-muted text-center">
-            Batas waktu pembayaran 60 menit. Status pesanan &amp; stok terupdate otomatis setelah pembayaran berhasil.
+            Pembayaran diarahkan ke mayar.id dan pesanan diperbarui otomatis setelah berhasil.
           </p>
         </aside>
       </div>

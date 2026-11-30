@@ -113,7 +113,7 @@ export const ProductDetailPage: React.FC = () => {
           </p>
           <Link
             to="/curated-drops"
-            className="inline-block px-6 py-3 bg-primary text-on-primary font-label-uppercase text-label-uppercase uppercase tracking-wider"
+            className="inline-block px-6 py-3 rounded-xl bg-primary text-on-primary font-label-uppercase text-label-uppercase uppercase tracking-wider"
           >
             Lihat Semua Koleksi
           </Link>
@@ -133,8 +133,9 @@ export const ProductDetailPage: React.FC = () => {
   };
 
   const handleBuyNow = (selected: Product, size: string, colorName?: string) => {
-    addToBag(selected, size, colorName);
-    navigate('/checkout');
+    if (addToBag(selected, size, colorName)) {
+      navigate('/checkout');
+    }
   };
 
   return (
