@@ -21,7 +21,7 @@ export const OrderHistoryPage: React.FC = () => {
     path: '/account/orders',
     noindex: true,
   });
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
   const { orders, showToast } = useStore();
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
 
@@ -54,9 +54,13 @@ export const OrderHistoryPage: React.FC = () => {
       {!user && (
         <AlertBanner variant="info">
           Menampilkan pesanan dari sesi browser ini.{' '}
-          <Link to="/login?redirect=/account/orders" className="text-primary underline font-medium">
+          <button
+            type="button"
+            onClick={() => openLoginModal('/account/orders')}
+            className="text-primary underline font-medium cursor-pointer"
+          >
             Masuk dengan Google
-          </Link>{' '}
+          </button>{' '}
           untuk sinkronisasi lintas perangkat.
         </AlertBanner>
       )}

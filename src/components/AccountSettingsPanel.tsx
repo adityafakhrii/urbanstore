@@ -19,7 +19,7 @@ interface AccountSettingsPanelProps {
 }
 
 export const AccountSettingsPanel: React.FC<AccountSettingsPanelProps> = ({ variant }) => {
-  const { user, profile, isAdmin, updateProfile, signOut } = useAuth();
+  const { user, profile, isAdmin, updateProfile, signOut, openLoginModal } = useAuth();
   const { showToast } = useStore();
   const navigate = useNavigate();
 
@@ -99,7 +99,8 @@ export const AccountSettingsPanel: React.FC<AccountSettingsPanelProps> = ({ vari
     setSwitchingAccount(true);
     const redirectTarget = variant === 'admin' ? '/admin/account' : '/account';
     await signOut();
-    navigate(`/login?redirect=${encodeURIComponent(redirectTarget)}`, { replace: true });
+    navigate('/', { replace: true });
+    openLoginModal(redirectTarget);
   };
 
   return (

@@ -38,6 +38,10 @@ interface AuthContextValue {
   isCustomer: boolean;
   loading: boolean;
   isConfigured: boolean;
+  loginModalOpen: boolean;
+  loginModalRedirect: string | null;
+  openLoginModal: (redirectPath?: string | null) => void;
+  closeLoginModal: () => void;
   signInWithGoogle: (redirectPath?: string | null) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -55,7 +59,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+  const [loginModalOpen, setLoginModalOpen] = useState<boolean>(false);
+  const [loginModalRedirect, setLoginModalRedirect] = useState<string | null>(null);
   const profileRef = useRef<UserProfile | null>(null);
+
+  const openLoginModal = useCallback((redirectPath?: string | null) => {
+    setLoginModalRedirect(redirectPath ?? null);
+    setLoginModalOpen(true);
+  }, []);
+
+  const closeLoginModal = useCallback(() => {
+    setLoginModalOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (user && loginModalOpen) {
+      setLoginModalOpen(false);
+    }
+  }, [user, loginModalOpen]);
 
   const setProfileState = useCallback((next: UserProfile | null) => {
     profileRef.current = next;
@@ -214,6 +235,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isCustomer: role === 'customer',
         loading,
         isConfigured: isSupabaseConfigured,
+        loginModalOpen,
+        loginModalRedirect,
+        openLoginModal,
+        closeLoginModal,
         signInWithGoogle,
         signOut,
         refreshProfile,

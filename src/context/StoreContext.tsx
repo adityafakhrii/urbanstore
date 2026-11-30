@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { PRODUCTS, Product } from '../data/products';
 import { STORAGE_KEYS, loadFromStorage, saveToStorage } from '../utils/storage';
 import { useAuth } from './AuthContext';
@@ -42,8 +42,7 @@ interface StoreContextValue {
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, loading: authLoading } = useAuth();
-  const navigate = useNavigate();
+  const { user, loading: authLoading, openLoginModal } = useAuth();
   const location = useLocation();
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const [catalogLoaded, setCatalogLoaded] = useState<boolean>(false);
@@ -156,9 +155,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const addToBag = useCallback(
     (product: Product, size: string, colorName?: string): boolean => {
       if (!user) {
-        const redirectTarget = encodeURIComponent(location.pathname + location.search);
+        const redirectTarget = location.pathname + location.search;
         showToast('Silakan masuk akun terlebih dahulu untuk menambahkan barang ke keranjang.');
-        navigate(`/login?redirect=${redirectTarget}`);
+        openLoginModal(redirectTarget);
         return false;
       }
 
@@ -185,7 +184,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       showToast(`✓ ${product.name} (${color}, Size ${size}) masuk ke Bag!`);
       return true;
     },
-    [user, useSupabaseDb, showToast, navigate, location.pathname, location.search]
+    [user, useSupabaseDb, showToast, openLoginModal, location.pathname, location.search]
   );
 
   const updateQuantity = useCallback(

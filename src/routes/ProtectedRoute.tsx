@@ -1,10 +1,16 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export const ProtectedRoute: React.FC = () => {
-  const { user, loading } = useAuth();
+  const { user, loading, openLoginModal } = useAuth();
   const location = useLocation();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      openLoginModal(location.pathname + location.search);
+    }
+  }, [loading, user, openLoginModal, location.pathname, location.search]);
 
   if (loading) {
     return (
@@ -15,8 +21,7 @@ export const ProtectedRoute: React.FC = () => {
   }
 
   if (!user) {
-    const redirect = encodeURIComponent(location.pathname + location.search);
-    return <Navigate to={`/login?redirect=${redirect}`} replace />;
+    return <Navigate to="/" replace />;
   }
 
   return <Outlet />;

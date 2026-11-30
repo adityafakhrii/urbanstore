@@ -12,7 +12,7 @@ function readHashParam(key: string): string | null {
 }
 
 export const AuthCallbackPage: React.FC = () => {
-  const { user, profile, isAdmin, loading } = useAuth();
+  const { user, profile, isAdmin, loading, openLoginModal } = useAuth();
   const { showToast } = useStore();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -72,8 +72,9 @@ export const AuthCallbackPage: React.FC = () => {
       };
     }
 
-    navigate('/login', { replace: true });
-  }, [loading, user, profile, isAdmin, searchParams, navigate, showToast]);
+    navigate('/', { replace: true });
+    openLoginModal();
+  }, [loading, user, profile, isAdmin, searchParams, navigate, showToast, openLoginModal]);
 
   if (errorMsg) {
     return (
@@ -88,12 +89,24 @@ export const AuthCallbackPage: React.FC = () => {
           </p>
         </div>
         <AlertBanner variant="error">{errorMsg}</AlertBanner>
-        <Link
-          to="/login"
-          className={getButtonClassName({ variant: 'primary', size: 'md', fullWidth: true })}
-        >
-          Kembali ke Halaman Login
-        </Link>
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              navigate('/', { replace: true });
+              openLoginModal();
+            }}
+            className={getButtonClassName({ variant: 'primary', size: 'md', fullWidth: true })}
+          >
+            Coba Masuk Lagi
+          </button>
+          <Link
+            to="/"
+            className={getButtonClassName({ variant: 'outline', size: 'md', fullWidth: true })}
+          >
+            Ke Beranda
+          </Link>
+        </div>
       </div>
     );
   }

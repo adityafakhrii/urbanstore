@@ -34,7 +34,7 @@ const NAV_ITEMS = [
 const CATALOG_PATHS = ['/women', '/men', '/bags', '/shoes', '/curated-drops'];
 
 export const Header: React.FC = () => {
-  const { user, profile, isAdmin } = useAuth();
+  const { user, profile, isAdmin, openLoginModal } = useAuth();
   const { totalCartCount, wishlistIds, setSizeGuideOpen } = useStore();
   const location = useLocation();
   const navigate = useNavigate();
@@ -89,6 +89,12 @@ export const Header: React.FC = () => {
     (user?.user_metadata?.avatar_url as string) ||
     (user?.user_metadata?.picture as string) ||
     BRAND_ASSETS.avatar;
+  const userDisplayName =
+    profile?.full_name ||
+    (user?.user_metadata?.full_name as string) ||
+    (user?.user_metadata?.name as string) ||
+    user?.email?.split('@')[0] ||
+    'Akun';
 
   return (
     <header className="sticky top-0 w-full z-50">
@@ -248,23 +254,33 @@ export const Header: React.FC = () => {
                 <span className="material-symbols-outlined text-[22px]">receipt_long</span>
               </Link>
 
-              <Link
-                to={user ? '/account' : '/login'}
-                title={user ? `${profile?.full_name || user.email} (${isAdmin ? 'Admin' : 'Customer'})` : 'Lanjutkan dengan Google'}
-                aria-label="Akun Saya"
-                className="flex items-center gap-1.5 pl-1"
-              >
-                <img
-                  alt="Profile"
-                  className="w-8 h-8 rounded-full object-cover border border-border-ecru"
-                  referrerPolicy="no-referrer"
-                  onError={handleImageError}
-                  src={userAvatarSrc}
-                />
-                <span className="hidden sm:inline-block font-label-uppercase text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border border-border-ecru bg-surface-card text-primary">
-                  {user ? (isAdmin ? 'ADMIN' : 'MEMBER') : 'MASUK'}
-                </span>
-              </Link>
+              {user ? (
+                <Link
+                  to="/account"
+                  title={`${userDisplayName} (${isAdmin ? 'Admin' : 'Member'})`}
+                  aria-label="Akun Saya"
+                  className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full border border-border-ecru bg-surface-card hover:border-primary transition-colors"
+                >
+                  <img
+                    alt={userDisplayName}
+                    className="w-7 h-7 rounded-full object-cover border border-border-ecru shrink-0"
+                    referrerPolicy="no-referrer"
+                    onError={handleImageError}
+                    src={userAvatarSrc}
+                  />
+                  <span className="hidden sm:inline-block font-body-sm text-xs font-medium text-primary max-w-[120px] truncate">
+                    {userDisplayName}
+                  </span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openLoginModal()}
+                  className="inline-flex items-center justify-center h-9 px-4 rounded-full border border-primary bg-primary text-on-primary hover:bg-neutral-800 font-label-uppercase text-[11px] uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Masuk
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -307,13 +323,26 @@ export const Header: React.FC = () => {
                   Admin Atelier Dashboard →
                 </Link>
               )}
-              <Link
-                to={user ? '/account' : '/login'}
-                onClick={() => setMobileMenuOpen(false)}
-                className="font-label-uppercase text-label-uppercase uppercase py-1.5 border-b border-border-ecru/50 text-primary"
-              >
-                {user ? `Akun: ${profile?.full_name || user.email}` : 'Lanjutkan dengan Google →'}
-              </Link>
+              {user ? (
+                <Link
+                  to="/account"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="font-label-uppercase text-label-uppercase uppercase py-1.5 border-b border-border-ecru/50 text-primary"
+                >
+                  Akun: {userDisplayName}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    openLoginModal();
+                  }}
+                  className="text-left font-label-uppercase text-label-uppercase uppercase py-1.5 border-b border-border-ecru/50 text-primary cursor-pointer"
+                >
+                  Masuk dengan Google →
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {

@@ -1,12 +1,18 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Button, getButtonClassName } from '../components/ui';
 
 export const AdminRoute: React.FC = () => {
-  const { user, role, isAdmin, loading, signOut } = useAuth();
+  const { user, role, isAdmin, loading, signOut, openLoginModal } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      openLoginModal(location.pathname + location.search);
+    }
+  }, [loading, user, openLoginModal, location.pathname, location.search]);
 
   if (loading) {
     return (
@@ -17,15 +23,14 @@ export const AdminRoute: React.FC = () => {
   }
 
   if (!user) {
-    const redirect = encodeURIComponent(location.pathname + location.search);
-    return <Navigate to={`/login?redirect=${redirect}`} replace />;
+    return <Navigate to="/" replace />;
   }
 
   if (!isAdmin) {
     const handleSwitchAccount = async () => {
       await signOut();
-      const redirect = encodeURIComponent(location.pathname + location.search);
-      navigate(`/login?redirect=${redirect}`, { replace: true });
+      navigate('/', { replace: true });
+      openLoginModal(location.pathname + location.search);
     };
 
     return (

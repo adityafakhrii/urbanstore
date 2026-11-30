@@ -1,13 +1,14 @@
-import React, { Suspense, lazy } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 import { StoreProvider } from './context/StoreContext';
+import { useAuth } from './context/AuthContext';
 import { StorefrontLayout } from './layouts/StorefrontLayout';
 import { AuthLayout } from './layouts/AuthLayout';
 import { AdminLayout } from './layouts/AdminLayout';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { AdminRoute } from './routes/AdminRoute';
-import { GuestRoute } from './routes/GuestRoute';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { LoginModal } from './components/LoginModal';
 
 import { HomePage } from './pages/public/HomePage';
 import { CatalogPage } from './pages/public/CatalogPage';
@@ -17,9 +18,21 @@ import { AboutPage } from './pages/public/AboutPage';
 import { PrivacyPolicyPage } from './pages/public/PrivacyPolicyPage';
 import { TermsOfServicePage } from './pages/public/TermsOfServicePage';
 import { CartPage } from './pages/public/CartPage';
-import { LoginPage } from './pages/auth/LoginPage';
-import { RegisterPage } from './pages/auth/RegisterPage';
 import { AuthCallbackPage } from './pages/auth/AuthCallbackPage';
+
+const LoginRedirectWithModal: React.FC = () => {
+  const { user, loading, openLoginModal } = useAuth();
+  const [searchParams] = useSearchParams();
+  const redirect = searchParams.get('redirect');
+
+  useEffect(() => {
+    if (!loading && !user) {
+      openLoginModal(redirect);
+    }
+  }, [loading, user, openLoginModal, redirect]);
+
+  return <Navigate to="/" replace />;
+};
 
 const CheckoutPage = lazy(() =>
   import('./pages/checkout/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
@@ -103,13 +116,9 @@ export function App() {
             <Route path="account/orders" element={<OrderHistoryPage />} />
           </Route>
 
-          {/* Guest Auth Routes */}
-          <Route element={<GuestRoute />}>
-            <Route element={<AuthLayout />}>
-              <Route path="login" element={<LoginPage />} />
-              <Route path="register" element={<RegisterPage />} />
-            </Route>
-          </Route>
+          {/* Legacy login/register URLs open popup at home */}
+          <Route path="login" element={<LoginRedirectWithModal />} />
+          <Route path="register" element={<LoginRedirectWithModal />} />
 
           {/* Google OAuth Callback Route */}
           <Route element={<AuthLayout />}>
@@ -135,6 +144,7 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
+      <LoginModal />
     </StoreProvider>
     </ErrorBoundary>
   );
