@@ -2,26 +2,26 @@
 
 ## UrbanStore — Curated Fashion, Clear Fit, Fast Checkout
 
-| Informasi | Detail | 
-| ----- | ----- | 
-| Produk | UrbanStore Web App | 
-| Dokumen | Product Requirements Document | 
-| Versi | 1.3 (Full E-Commerce Flow: Manual Transfer, Bukti Bayar WebP, Invoice PDF, Timer 1 Jam & Admin RBAC) |
-| Status | Aktif — Acuan Implementasi Production | 
-| Target platform | Responsive web app (mobile-first) | 
-| Target pengguna | Gen Z & Young Millennials, usia 18–30 tahun | 
-| Bahasa utama | Bahasa Indonesia santai / gaul Gen Z (Conversational & Punchy) | 
+| Informasi | Detail |
+| ----- | ----- |
+| Produk | UrbanStore Web App (https://www.urbanstore.my.id) |
+| Dokumen | Product Requirements Document |
+| Versi | 2.0 (Production Sync: Google OAuth Popup, Mayar.id Direct Redirect, Dynamic Nav, AI Stylist & Admin Suite) |
+| Status | Aktif — Selaras dengan Implementasi Production |
+| Target platform | Responsive web app (mobile-first, React + Vite + Vercel Serverless + Supabase) |
+| Target pengguna | Gen Z & Young Millennials, usia 18–30 tahun |
+| Bahasa utama | Bahasa Indonesia santai / editorial modern (komunikatif, jujur, tanpa jargon teknis) |
 
 ---
 
 ## 1. Ringkasan Produk
 
-UrbanStore adalah online store fashion pria dan wanita kurasi yang ngebantu Gen Z nemuin outfit yang *aesthetic*, *timeless*, dan masuk budget tanpa harus boncos atau pusing scroll ribuan katalog yang bikin pusing. UrbanStore ngutamain kurasi ketat, info bahan dan ukuran yang transparan, visual size guide biar fitting nggak *zonk*, serta alur checkout mobile yang sat-set tanpa ribet.
+UrbanStore adalah online store fashion pria dan wanita kurasi yang membantu pengguna menemukan outfit *aesthetic*, *timeless*, dan sesuai budget tanpa harus menggulir ribuan katalog acak. UrbanStore mengutamakan kurasi ketat, transparansi bahan dan ukuran, panduan size visual *Anti-Zonk*, serta alur checkout mobile yang ringkas dan pembayaran otomatis lewat Mayar.id.
 
-Pengalaman produk dibangun dengan pendekatan **mobile-first, fast, clear, and curated**. Visual mengadopsi estetika editorial *Quiet Luxury* (terinspirasi dari referensi editorial modern seperti SABLE) yang dipadukan dengan gaya komunikasi santai, natural, dan *relatable* khas obrolan Gen Z.
+Pengalaman produk dibangun dengan pendekatan **mobile-first, fast, clear, and curated**, memadukan estetika editorial *Quiet Luxury* dengan komunikasi yang ramah, ringkas, dan bebas istilah teknis di sisi pelanggan.
 
 ### Product vision
-Jadi destinasi fashion andalan Gen Z buat eksplor outfit, mastiin ukuran pas tanpa mikir keras, dan checkout secepat kilat.
+Menjadi destinasi fashion kurasi andalan untuk mengeksplorasi outfit, memastikan ukuran pas tanpa ragu, dan menyelesaikan pembayaran secara instan dan aman.
 
 ### Value proposition
 **Style dapet. Fit anti-zonk. Checkout no drama.**
@@ -31,195 +31,152 @@ Jadi destinasi fashion andalan Gen Z buat eksplor outfit, mastiin ukuran pas tan
 ## 2. Latar Belakang dan Problem Statement
 
 ### Masalah pengguna
-1. **Katalog Bikin Pusing**: Olshop biasa sering kebanyakan produk random dan banner norak yang bikin mata capek (*visual clutter*).
-2. **Takut Size Zonk**: Beli baju online sering gambling karena size chart cuma deretan angka tanpa panduan fitting visual yang jelas di badan.
-3. **Checkout Kepanjangan**: Banyak langkah form berbelit dan ongkir/biaya admin tiba-tiba muncul di akhir bikin males lanjut (*cart abandonment*).
-4. **Trust Issue Soal Bahan**: Foto produk suka nipu atau beda jauh aslinya karena detail material nggak dijelasin jujur.
+1. **Katalog Bikin Pusing**: Toko online umum penuh dengan produk acak dan navigasi berantakan (*visual clutter*).
+2. **Takut Size Zonk**: Belanja pakaian online sering ragu karena tabel ukuran hanya deretan angka tanpa panduan fitting yang jelas.
+3. **Checkout Berbelit**: Terlalu banyak langkah dan informasi teknis pembayaran yang membingungkan memperbesar *cart abandonment*.
+4. **Trust Issue Soal Bahan**: Informasi bahan dan ketersediaan stok per ukuran sering tidak sinkron atau tidak transparan.
 
 ### Peluang produk
-Menyajikan e-commerce fashion dengan tampilan mewah dan tenang (*warm editorial aesthetic*), tapi cara ngomongnya luwes, asik, dan transparan kayak rekomendasi temen sendiri.
-
-### Problem statement
-Gen Z butuh platform belanja outfit kurasi yang estetik, ngasih jaminan ukuran pas biar nggak retur-retur club, plus proses checkout yang ringkas dan jujur dari awal.
+Menyajikan e-commerce fashion dengan tampilan tenang dan terstruktur (*warm editorial aesthetic*), navigasi dinamis sesuai koleksi aktif, asisten stylist AI, dan pembayaran otomatis sekali klik ke Mayar.id.
 
 ---
 
 ## 3. Tujuan Produk dan Success Metrics
 
-| Goal | Hasil yang diharapkan | Metrik keberhasilan awal | 
-| ----- | ----- | ----- | 
-| G1. Discovery gampang | User nemu outfit incaran tanpa ribet scroll | ≥ 70% user nemu produk target dalam ≤ 60 detik | 
-| G2. Fit akurat anti-zonk | User pede milih size yang pas lewat visual size guide | ≥ 85% user milih size tanpa ragu & retur size < 5% | 
-| G3. Checkout sat-set | Checkout lancar tanpa drama biaya tersembunyi | Median checkout ≤ 90 detik; conversion rate ≥ 65% | 
+| Goal | Hasil yang diharapkan | Metrik keberhasilan |
+| ----- | ----- | ----- |
+| G1. Discovery gampang | Pengguna menemukan outfit target tanpa ribet scroll | >= 70% pengguna menemukan produk dalam <= 60 detik |
+| G2. Fit akurat anti-zonk | Pengguna yakin memilih ukuran lewat Visual Size Guide & stok riil | >= 85% memilih size tanpa ragu & retur size < 5% |
+| G3. Checkout sat-set | Checkout dan pembayaran otomatis Mayar.id lancar tanpa drama | Median checkout <= 90 detik; konversi pembayaran tinggi |
 
 ---
 
 ## 4. Target Pengguna dan Persona
 
 ### Primary audience
-Gen Z dan Gen-Zillenial (18–30 tahun) yang melek fashion, suka look minimalis/capsule wardrobe, aktif belanja lewat smartphone, dan suka komunikasi yang to-the-point tanpa basa-basi formal.
+Gen Z dan Young Millennials (18–30 tahun) yang mengutamakan tampilan minimalis/*capsule wardrobe*, berbelanja lewat smartphone, dan menyukai alur yang cepat serta jelas.
 
-### Persona utama — “The Quick Stylist”
-- **Vibe:** Santai, suka mix-and-match outfit clean & aesthetic.
-- **Kebiasaan belanja:** Belanja pas senggang di HP, gampang ilfeel kalau web lemot atau UX-nya ribet.
-- **Kebutuhan:** Kurasi outfit yang udah terjamin keren, size chart yang gampang dibayangin di badan, rincian harga jujur tanpa biaya gaib.
+### Persona utama — "The Quick Stylist"
+- **Vibe:** Santai, suka *mix-and-match* outfit *clean* dan *editorial*.
+- **Kebiasaan belanja:** Berbelanja dari HP, membutuhkan kepastian ukuran, status stok riil per ukuran, dan pembayaran instan tanpa upload bukti manual.
 
 ---
 
 ## 5. Prinsip Produk
 
-1. **Curated, Gak Bikin Pusing**: Katalog dipilih rapi per drop, bukan numpuk barang nggak jelas.
-2. **Visual Mewah, Bahasa Nyantai**: Desain layout berkelas ala majalah fashion, tapi copy teksnya ramah dan akrab.
-3. **Ukuran Anti-Zonk**: Panduan size visual wajib ada di tiap produk biar user nggak nebak-nebak.
-4. **Mobile First & Sat-Set**: Tombol dan form gampang dijangkau jempol satu tangan.
-5. **No Hidden Drama**: Biaya ongkir dan potongan harga kelihatan jelas dari keranjang.
+1. **Curated & Dinamis**: Koleksi terkurasi rapi dan menu kategori di navigasi otomatis menyesuaikan kategori produk aktif di database.
+2. **Protected Cart, Smooth Auth**: Pengunjung dapat menjelajah bebas, namun wajib masuk akun Google lewat popup sebelum menambah barang ke keranjang atau checkout.
+3. **Ukuran Anti-Zonk**: Panduan size visual interaktif tersedia dengan stok riil per kombinasi warna dan ukuran.
+4. **Direct Payment & Clean Copy**: Tidak ada halaman order perantara sebelum bayar dan tidak ada jargon teknis (`Ref Invoice`, `TX ID`, `Gateway`) di halaman pelanggan.
+5. **Direct PDF Export**: Seluruh kebutuhan bukti pesanan dan laporan penjualan diunduh langsung menjadi file `.pdf` tanpa memunculkan dialog cetak browser.
 
 ---
 
-## 6. Scope Produk (End-to-End)
+## 6. Arsitektur & Scope Produk (End-to-End)
 
-1. **Top Announcement Bar**: Pengumuman gratis ongkir & garansi retur.
-2. **Minimal Header**: Navigasi kategori (`Home`, `Pria`, `Wanita`, `Tas`, `Sepatu`, `Curated Drops`), search bar kapsul, wishlist, bag counter, riwayat pesanan, dan akses akun (`Masuk / Daftar` dengan role `customer` & `admin`).
-3. **Editorial Homepage**:
-   - Hero banner tipografi serif mewah dengan hook copy Gen Z.
-   - Quick category bubbles (Pria, Wanita, Tas, Sepatu, Aksesori) dengan jumlah kurasi riil dari database.
-   - Lookbook grid ("Racun Minggu Ini") yang dinamis dari produk aktif.
-   - Best seller fits dengan filter tab kategori.
-4. **Katalog & Filter Multi-Aspek**: Filter kategori, subkategori, ukuran, warna, bahan, rentang harga, ready stock, dan sorting harga/terbaru.
-5. **Product Detail Page (PDP)**:
-   - Galeri foto multi-angle.
-   - Varian warna & size picker dengan ketersediaan stok riil per kombinasi `warna + ukuran`.
-   - Drawer Visual Size Guide (*Anti-Zonk*).
-   - Accordion: *Detail Bahan & Fitting*, *Cara Rawat*, *Pengiriman & Garansi*.
-6. **Shopping Bag**:
-   - List belanjaan per kombinasi produk, ukuran, dan warna dengan counter quantity (`- 1 +`) & hapus item.
-   - Perhitungan subtotal, progress gratis ongkir (min. Rp 500.000), dan input kode voucher tervalidasi server.
-   - Order summary box warm sand.
-7. **Structured Checkout Lengkap**:
-   - **(1) Kontak Penerima**: Nama lengkap, email, nomor WhatsApp aktif.
-   - **(2) Alamat Pengiriman Berjenjang**: **Provinsi**, **Kota/Kabupaten**, **Kecamatan**, **Kode Pos**, **Alamat Lengkap**, dan **Catatan Pengiriman**.
-   - **(3) Opsi Kurir**: Reguler, Sameday, Instant.
-   - **(4) Metode Pembayaran**: QRIS, BCA Virtual Account / Transfer Bank, Mandiri, Visa / Mastercard.
-8. **Halaman Pesanan Berhasil, Timer 1 Jam, Bukti Transfer & Invoice PDF**:
-   - Menampilkan **No. Order unik** (`US-YYMMDD-XXXXXX`) dan status pembayaran (**`BELUM LUNAS`** / **`MENUNGGU VERIFIKASI`** / **`LUNAS`** / **`KEDALUWARSA`**).
-   - **Countdown Timer 1 Jam** berjalan real-time (`payment_expires_at = created_at + 1 jam`) baik di halaman konfirmasi maupun di halaman Riwayat/Detail Pesanan customer.
-   - **Info Rekening & Instruksi Transfer** sesuai metode bayar yang dipilih.
-   - **Form Upload Bukti Transfer**: Menerima semua format gambar (maks. 5 MB), otomatis dikompres & dikonversi ke **WebP** sebelum disimpan ke Supabase Storage.
-   - **Lihat Invoice & Download PDF**: Halaman/modal invoice resmi dengan tanda **`BELUM LUNAS`** (berubah menjadi **`LUNAS`** setelah dikonfirmasi Admin) yang dapat dicetak/diunduh sebagai **PDF**.
-9. **Autentikasi RBAC & Admin Atelier Dashboard**:
-   - Login & Register menggunakan Email + Password (role `customer` dan `admin`).
-   - **Admin Dashboard**: CRUD produk real (upload gambar terkompresi ke WebP maks. 5 MB), manajemen stok per varian, **verifikasi bukti transfer & konfirmasi pembayaran Lunas**, update status pesanan (`pending`, `waiting_verification`, `paid`, `packed`, `shipped`, `delivered`, `cancelled`, `expired`) + nomor resi, manajemen promo, dan daftar VIP subscriber.
+### 6.1 Navigasi, Header & Autentikasi Popup (Google OAuth)
+- **Top Announcement Bar**: Pengumuman gratis ongkir min. Rp 500.000 & garansi tukar size 30 hari (klik membuka Visual Size Guide), serta indikator `ID · IDR`.
+- **Minimal Header Dinamis (Opsi 1)**:
+  - Navigasi utama ringkas: `Home`, `Koleksi` (dropdown dinamis berisi `Semua Koleksi` + daftar kategori dan jumlah produk dari database, mendukung rute `/koleksi` & `/koleksi/:categorySlug` serta rute warisan `/women`, `/men`, `/bags`, `/shoes`, `/curated-drops`), `Tentang` (`/about`), dan `Admin` (khusus admin).
+  - Search bar real-time, Wishlist (`/wishlist`), Shopping Bag (`/cart`), Riwayat Pesanan (`/account/orders`), dan akses Akun.
+- **State Tombol Masuk vs User Login di Navbar**:
+  - **Belum Login**: Navbar hanya menampilkan tombol `Masuk` tanpa foto avatar.
+  - **Sudah Login**: Navbar menampilkan foto profil Google dan nama pengguna yang sedang login, mengarah ke `/account`.
+- **Popup Login Google (Tanpa Halaman Login Terpisah)**:
+  - Seluruh aksi masuk (klik `Masuk`, tambah ke keranjang saat belum login, akses rute terproteksi `/cart`, `/checkout`, `/account`, maupun `/admin/*`) membuka popup modal `LoginModal` berisi tombol `Lanjutkan dengan Google` tanpa berpindah ke halaman login terpisah.
+  - Autentikasi menggunakan **Google OAuth** dengan RBAC otomatis (`customer` & `admin`) melalui `/auth/callback`, lengkap dengan `redirect` ke halaman sebelumnya setelah login.
+- **Pengaturan Akun (`/account`)**: Edit nama, WhatsApp, alamat default, tombol ganti akun Google, dan ringkasan singkat keamanan login Google.
+
+### 6.2 Storefront, Katalog & AI Stylist Widget
+- **Editorial Homepage (`/`)**:
+  - Hero banner serif editorial dengan aset lookbook resolusi tinggi dan logo lettermark US.
+  - Quick category bubbles, lookbook grid (*Racun Minggu Ini*), best seller tabs dinamis (termasuk tab kustom), dan trust pillars.
+- **Katalog Dinamis (`/koleksi`, `/koleksi/:categorySlug`)**:
+  - Filter subkategori, ukuran, palet warna, bahan, rentang harga, ready stock, pencarian (`?q=`), sorting, dan paginasi.
+  - Kartu produk konsisten dengan sudut membulat (`rounded-2xl`), tombol wishlist, dan quick add ke keranjang.
+- **Product Detail Page (`/product/:productId`)**:
+  - Galeri foto multi-angle, color swatch, pemilih ukuran dengan status stok riil per varian dari `product_variants`, Visual Fit Meter, accordion informasi produk, dan rekomendasi pasangan produk.
+- **Customer AI Stylist & CS Floating Widget**:
+  - Chat asisten AI server-side (`/api/ai/chat`) dengan kuota 5 chat per 24 jam, countdown reset live, penyimpanan riwayat per sesi, dan mini product card yang dapat diklik ke halaman produk.
+- **Halaman Legal & Footer Bersih**:
+  - Footer menampilkan info brand, tautan koleksi/bantuan, serta halaman khusus **Privacy Policy** (`/privacy-policy`) dan **Terms of Service** (`/terms-of-service`).
+  - Fitur Newsletter / VIP Subscribers serta badge metode pembayaran statis pada footer telah dihapus.
+
+### 6.3 Keranjang (Auth-Protected), Checkout & Pembayaran Mayar.id
+- **Shopping Bag (`/cart`) — Wajib Login**:
+  - Penambahan item (`addToBag`) dibatasi hanya untuk pengguna yang sudah login; guest otomatis diarahkan ke popup login. Rute `/cart` dan `/checkout` dijaga oleh `ProtectedRoute`.
+  - Ringkasan item per varian dengan kontrol jumlah, hapus item, progress bar gratis ongkir (min. Rp 500.000), dan tanpa hitung ongkir di cart.
+- **Structured Checkout (`/checkout`)**:
+  - **(1) Data Penerima**: Nama lengkap, email, no. WhatsApp aktif (auto-fill dari profil).
+  - **(2) Layanan Pengiriman (Sebelum Alamat)**: Pilihan ringkas `Ambil di Tempat` (gratis ongkir), `Reguler (2-4 Hari)`, `Same-Day`, dan `Instant (2-3 Jam)`. Memilih `Ambil di Tempat` otomatis menyembunyikan form alamat pengiriman.
+  - **(3) Alamat Pengiriman**: Provinsi, Kota/Kabupaten, Kecamatan, Kode Pos, Alamat Lengkap, Catatan.
+  - **(4) Metode Pembayaran Ringkas**: Keterangan singkat bahwa pembayaran aman diarahkan otomatis ke halaman `mayar.id`.
+  - Input kode promo tervalidasi server (`validatePromoInDb`) dan ringkasan biaya transparan.
+- **Direct Redirect Mayar.id & Detail Pesanan (`/orders/:orderNumber/payment`)**:
+  - Mengklik `Bayar Sekarang` menyimpan order secara atomik (mengunci stok varian), langsung membuat tautan pembayaran Mayar.id lewat `/api/mayar/create-payment`, dan mengarahkan browser **langsung ke halaman pembayaran Mayar.id** (tanpa transit halaman order perantara).
+  - Setelah pembayaran selesai, Mayar mengarahkan pengguna kembali ke `/orders/:orderNumber/payment?mayar_return=1`. Halaman otomatis mengonfirmasi status pembayaran ke `/api/mayar/check-status` (ditambah sinkronisasi webhook `/api/mayar/webhook` dan pengembalian stok atomik jika kedaluwarsa 60 menit / dibatalkan).
+  - Tampilan Detail Pesanan menampilkan ringkasan produk, total biaya, status bayar, dan info pengiriman dengan bahasa non-teknis tanpa istilah `Ref Invoice`, `TX ID`, atau `Gateway`.
+
+### 6.4 Direct PDF Export (Tanpa Print Browser)
+- Seluruh fitur cetak browser (`window.print()`, ikon print, teks Cetak, class `print:*`) telah dihapus.
+- **Download PDF Bukti Pesanan (`invoicePdf.ts`)**: Tombol `Download PDF` pada Detail Pesanan, Riwayat Pesanan (`/account/orders`), Preview Invoice (`/orders/:orderNumber/invoice`), dan Manajemen Order Admin langsung mengunduh file PDF A4 via `jsPDF` + `jspdf-autotable`.
+- **Download PDF Laporan Penjualan (`reportPdf.ts`)**: Mengunduh file PDF laporan penjualan A4 terstruktur (header, metadata, ringkasan keuangan, kategori & wilayah, produk terlaris, analisa bisnis terstruktur, rincian transaksi tanpa pemotongan nomor order, dan footer halaman).
+
+### 6.5 Admin Atelier Console (`/admin/*`, Dijaga RBAC `AdminRoute`)
+- **Dashboard (`/admin/dashboard`)**: KPI omzet lunas, status pesanan, produk & varian stok kritis, promo aktif, dan order terbaru.
+- **Manajemen Order (`/admin/orders`)**: Tampilan kartu pesanan 2 kolom yang disederhanakan (item pesanan + alamat ringkas di kiri; status pesanan, ekspedisi & no. resi khusus non-pickup, tombol `Simpan Status`, `Cek Pembayaran`, dan `Download PDF` langsung di kanan), tanpa kotak UUID teknis Mayar maupun form resi untuk Ambil di Tempat.
+- **Laporan Penjualan (`/admin/reports`)**: Filter periode & cakupan status, metrik omzet, kontribusi kategori & wilayah, slow-moving stock, export CSV, export PDF A4, dan **Analisa Bisnis AI** (`/api/ai/admin`) dengan arsip insight tersimpan.
+- **Produk & Inventory (`/admin/products`, `/admin/products/new`, `/admin/products/:productId/edit`)**:
+  - Tabel produk ringkas dengan aksi `Edit` dan `Hapus` (tanpa tombol `Update` inline), serta kontrol stok per varian.
+  - **Form Tambah & Edit Produk Unified**:
+    - Seluruh dropdown (`Kategori`, `Subkategori`, `Bahan`, `Skala Fit`, `Bestseller Tab`) mendukung tambah opsi kustom dengan tekan `Enter` (tersimpan persisten di dropdown dan didukung migrasi SQL `010_flexible_product_attributes.sql`).
+    - Satu tombol `Upload Foto Produk` multi-file (auto-compress WebP maks 5 MB, tanpa input URL manual), preview grid, dan **drag-and-drop reordering** (foto #1 otomatis menjadi foto utama).
+    - **Nama Warna** diisi manual + **Color Picker langsung (Hex)** tanpa warna template preset.
+    - **Ukuran & Stok dipisah per baris** agar admin dapat mengisi stok awal tiap ukuran sejak awal (saat Edit, memuat stok riil dari `product_variants` dan menyinkronkannya saat simpan).
+    - Deskripsi produk dibantu fitur **Generate Deskripsi AI** (`/api/ai/admin`).
+    - Field non-esensial (`Subtitle Singkat`, `Badge (Opsional)`, default `DROP BARU`, `Fit Note`, `Fabric Details`, `Care Instructions`) dihapus dari form.
+- **Manajemen Promo (`/admin/promos`)** & **Pengaturan Akun Admin (`/admin/account`)**.
+
+### 6.6 SEO, Branding & Keamanan Produksi (P0)
+- **SEO & Social Sharing**: Banner OG `1200x630` (`/images/og-banner.jpg`), endpoint crawler `/api/seo` (di-rewrite via `vercel.json` untuk WhatsApp/Facebook/Twitter/Bot), dynamic XML sitemap (`/api/sitemap`), `robots.txt`, serta JSON-LD (`OnlineStore`, `WebSite`, `Product`, `CollectionPage`, `BreadcrumbList`) pada domain `https://www.urbanstore.my.id`.
+- **Security Hardening**: API key Gemini (`CS_GEMINI_API_KEY`, `ADMIN_GEMINI_API_KEY`) dan Mayar (`MAYAR_API_KEY`, `MAYAR_WEBHOOK_TOKEN`) terisolasi di Vercel Serverless Functions; authorization order & RLS database + storage bucket hardening (`009_security_hardening_p0.sql`); security headers (`HSTS`, `CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`) pada `vercel.json`.
 
 ---
 
 ## 7. UI/UX & Visual Direction
 
-Mengacu pada referensi visual editorial modern (**SABLE**) yang tenang dan mewah:
-
 ### 7.1 Color System (Warm Neutral Palette)
 
-| Token Name | Hex Code | Penggunaan | 
-| ----- | ----- | ----- | 
-| **Canvas / Background** | `#FBF8F3` | Background utama seluruh web (Alabaster Warm Cream) | 
-| **Surface Card / Input** | `#FFFFFF` | Kontainer form input, foto produk, dan card item | 
-| **Top Announcement** | `#F9E7E3` | Bar pengumuman atas (Soft Blush / Muted Peach) | 
-| **Primary Ink** | `#1A1A1A` | Teks judul, body copy utama, dan button hitam solid | 
-| **Muted Text** | `#6B665F` | Teks sekunder, deskripsi fitting, breadcrumb | 
-| **Divider Subtle** | `#E8E4DC` | Garis border form, pemisah accordion | 
-| **Summary Card** | `#F5F2EB` | Background box rincian order di Cart & Checkout | 
-| **Stock Accent** | `#2D5A3D` | Teks ketersediaan barang ("Ready stock, langsung gas kirim") | 
+| Token Name | Hex Code | Penggunaan |
+| ----- | ----- | ----- |
+| **Background / Surface** | `#FCF9F4` | Background utama seluruh web (Warm Alabaster) |
+| **Surface Card / Input** | `#FFFFFF` | Kontainer form, modal, kartu produk, dan tabel |
+| **Surface Sand** | `#F5F2EB` | Ringkasan order, banner info, section sekunder |
+| **Top Announcement** | `#FCEAE6` | Bar pengumuman atas (Soft Blush) |
+| **Primary Ink** | `#000000` / `#1C1C19` | Teks utama, headline, dan tombol aksi primer |
+| **Secondary Accent** | `#855224` | Eyebrow label, aksen editorial terracotta |
+| **Muted Text** | `#6B665F` | Teks sekunder, label minor, metadata |
+| **Border Ecru** | `#E6E1D8` | Garis tepi kartu, form control, dan pembatas |
+| **Stock Accent** | `#2D5A3D` | Indikator stok tersedia & pembayaran lunas |
 
-### 7.2 Typography
-- **Headings / Hero**: Editorial Serif (*Playfair Display* / *Cormorant Garamond*) — memberi nuansa estetik high-fashion.
-- **Body / Interactive UI**: Clean Sans-Serif (*Inter* / *Geist Sans*) — modern, clean, dan gampang dibaca.
-
----
-
-## 8. Copywriting Direction & Microcopy (Bahasa Indonesia Gaul Gen Z)
-
-Gaya bahasa mengombinasikan visual *Quiet Luxury* dengan gaya tutur santai, percaya diri, gaul khas anak muda Jakarta/urban Indonesia, tanpa alay berlebihan.
-
-### 8.1 Brand Voice Guidelines
-- **Santai & Akrab:** Pakai sapaan *"kamu"* atau langsung to-the-point tanpa panggilan kaku *"Anda"*.
-- **Slang Relevan:** Gunakan istilah yang natural: *fit check, spill, auto cop, anti zonk, sat-set, no drama, drop, racun baru*.
-- **Jelas & Nggak Bikin Bingung:** Slang hanya untuk punchline, headline, atau button; label form dan angka tetap harus presisi dan mudah dipahami.
-
-### 8.2 Kamus Microcopy & UI Texts
-
-| Komponen / Halaman | Default Formal | Copy Gen Z UrbanStore | 
-| ----- | ----- | ----- | 
-| **Top Banner** | *Gratis Ongkir Minimal Rp 500.000 — Garansi Pengembalian 30 Hari* | **GRATIS ONGKIR MIN. 500RB — SALAH SIZE? TUKER AJA DALEM 30 HARI** | 
-| **Hero Eyebrow** | *Koleksi Terbaik* | **CURATED DROP — VOL. 01** | 
-| **Hero Headline** | *Gaya mewah, dirancang cermat.* | **Fit check approved. Mewah tapi nggak ribet.** | 
-| **Hero Subcopy** | *Jelajahi pakaian dan aksesori premium untuk segala momen.* | *Outfit timeless yang kepake terus. Pas di badan, masuk di budget, tinggal mix-and-match.* | 
-| **Hero CTA** | *Lihat Koleksi* | **Explore Drop Baru** | 
-| **Section Title** | *Pilihan Minggu Ini* | **Racun Minggu Ini** | 
-| **PDP Size Guide Link**| *Panduan Ukuran* | **Biar Nggak Zonk (Size Guide) →** | 
-| **Stock Status** | *Stok tersedia, dikirim dalam 2-4 hari kerja* | **Ready stock — langsung bungkus & kirim dlm 1-2 hari** | 
-| **Out of Stock** | *Stok habis* | **Keduluan yang lain / Habis nih** | 
-| **Add to Bag** | *Tambahkan ke Keranjang* | **Masukin Bag (Rp 449.000)** | 
-| **Empty Bag State** | *Keranjang belanja Anda masih kosong.* | **Bag kamu masih sepi nih. Yuk cari fit baru dulu!** | 
-| **Empty Bag CTA** | *Mulai Belanja* | **Cari Outfit Dulu** | 
-| **Promo Code Label** | *Gunakan Kode Promo* | **Punya kode promo? Masukin sini** | 
-| **Checkout Stepper** | *1. Kontak, 2. Alamat, 3. Pengiriman, 4. Pembayaran* | **❶ Info Kamu · ❷ Kirim ke Mana · ❸ Mau Pake Kurir Apa · ❹ Bayar Sat-Set** | 
-| **Checkout CTA** | *Lakukan Pemesanan* | **Gas Checkout — Rp 1.490.000** | 
-| **Order Confirmation**| *Pesanan Anda telah berhasil dibuat.* | **Done! Orderan kamu udah kami terima.** | 
-| **Order Status Sub** | *Kami sedang memproses pesanan Anda.* | *Duduk manis ya, outfit barumu lagi disiapin dari atelier.* | 
-
-### 8.3 Error & Feedback States
-
-| Kondisi | Respon Sistem | Copywriting Ramah & Solutif | 
-| ----- | ----- | ----- | 
-| Belum pilih ukuran | Blokir Add to Bag | *"Pilih ukuran dulu ya, biar pas di badan!"* | 
-| Stok habis pas checkout | Notifikasi stok | *"Yah keduluan, size ini baru aja ludes. Cek varian lain yuk!"* | 
-| Kode voucher salah | Input error | *"Kode promo ini nggak valid atau udah lewat masanya."* | 
-| No HP salah format | Inline form error | *"Masukin nomor WhatsApp yang aktif ya buat info pengiriman."* | 
-| Submit gagal | Retry toast | *"Jaringan lagi ngadat nih. Santai, klik coba lagi ya."* | 
+### 7.2 Shape & Typography
+- **Corner Radius Konsisten**: `rounded-2xl` untuk kartu, modal, dan section panel; `rounded-xl` untuk tombol aksi, thumbnail, dan input; `rounded-full` untuk pill filter, badge status, tombol icon, dan tombol Masuk.
+- **Headings / Hero**: Editorial Serif (*Playfair Display*).
+- **Body / UI Controls**: Clean Sans-Serif (*Inter*).
 
 ---
 
-## 9. Functional Requirements
+## 8. Acceptance Criteria Checklist (Status Implementasi)
 
-### 9.1 Catalog & Product Listing
-- Kartu produk bersih dengan thumbnail foto model/still-life (WebP terkompresi).
-- Label produk: Nama barang, varian warna/bahan, harga Rupiah rapi (cth: `Rp 420.000`).
-- Navigasi & filter: `Home`, `Pria`, `Wanita`, `Tas`, `Sepatu`, `Curated Drops`, ditambah filter subkategori, ukuran, warna, bahan, dan rentang harga.
-
-### 9.2 Product Detail & Visual Size Guide
-- Pemilihan varian **warna** & **ukuran** dengan sinkronisasi stok riil per varian dari database (`product_variants`).
-- Accordion minimalis:
-  - **Fabric & Fit:** Komposisi bahan (cth: *100% Linen organic, cutting relaxed fit, model pake size M*).
-  - **Care Instructions:** Cara cuci biar awet (cth: *Cuci santai air dingin, jangan disikat barbar*).
-  - **Shipping & Returns:** Info pengiriman & garansi tukar size.
-- Drawer panduan ukuran terhubung ke tabel `size_guides` dengan kalkulator *Anti-Zonk* dan tips: *"Ukur kaos ternyamanmu, cocokkan sama tabel ini."*
-
-### 9.3 Shopping Bag, Checkout, Pembayaran 1 Jam & Invoice PDF
-- Ringkasan pesanan di panel kartu *Warm Sand* (`#F5F2EB`) dengan tambah/kurang/hapus item & hitung subtotal otomatis.
-- Form checkout berjenjang: Kontak (Nama, Email, WhatsApp), Alamat (**Provinsi, Kota/Kabupaten, Kecamatan, Kode Pos, Alamat Lengkap, Catatan Pengiriman**), Kurir, dan Metode Pembayaran.
-- Setelah checkout berhasil:
-  - Tampil halaman/panel **Pesanan Berhasil Dibuat** dengan nomor order unik dan **timer hitung mundur 1 jam**.
-  - Info nomor rekening / QRIS tujuan transfer yang jelas dan mudah disalin.
-  - Form upload **bukti transfer** (semua format gambar maks. 5 MB → kompresi otomatis ke **WebP**).
-  - Tombol **Lihat Invoice & Download PDF** dengan watermark/badge status **`BELUM LUNAS`** sebelum pembayaran dikonfirmasi Admin, dan **`LUNAS`** setelah dikonfirmasi.
-
-### 9.4 Admin Atelier Operations
-- Verifikasi gambar bukti transfer yang diunggah customer dan tombol konfirmasi pembayaran (**Tandai Lunas**).
-- Pembaruan status pesanan (`pending` → `waiting_verification` → `paid` → `packed` → `shipped` → `delivered` / `cancelled` / `expired`) beserta input nomor resi.
-- Manajemen katalog produk real (CRUD + upload WebP) dan manajemen stok per varian.
+- [x] Autentikasi Google OAuth RBAC melalui popup modal tanpa halaman login terpisah; navbar menampilkan tombol Masuk (tanpa foto) untuk guest dan foto + nama user saat login.
+- [x] Pembatasan keranjang & checkout untuk user terautentikasi (`addToBag` blokir guest dan buka popup login; `ProtectedRoute` menjaga `/cart` dan `/checkout`).
+- [x] Navigasi header Opsi 1 dengan dropdown `Koleksi` dinamis mengikuti kategori aktif di database (`/koleksi` dan `/koleksi/:categorySlug`).
+- [x] Checkout langsung mengarahkan browser ke halaman pembayaran Mayar.id setelah order dibuat; layanan pengiriman ringkas sebelum alamat; halaman detail order bersih tanpa istilah teknis.
+- [x] Seluruh unduhan PDF (bukti pesanan dan laporan penjualan) mengunduh file `.pdf` langsung via jsPDF tanpa dialog print browser.
+- [x] Halaman `/privacy-policy` dan `/terms-of-service` tersedia dengan tautan di footer bersih (tanpa newsletter/subscriber maupun badge pembayaran).
+- [x] Form produk Admin (Tambah & Edit) mendukung dropdown creatable (tekan Enter), upload multi-foto WebP + drag-and-drop reorder, color picker langsung, dan stok terpisah per ukuran; daftar order admin disederhanakan menjadi 2 kolom bersih.
+- [x] SEO OG Meta, dynamic sitemap, security hardening P0, dan AI Stylist + Admin AI berjalan melalui endpoint serverless.
 
 ---
 
-## 10. Acceptance Criteria Checklist
-
-- [x] Seluruh copywriting utama mengadopsi gaya bahasa santai ala Gen Z tanpa merusak estetika mewah.
-- [x] Desain visual konsisten dengan referensi Warm Neutral & Editorial Serif.
-- [x] Autentikasi email & password dengan role `customer` dan `admin` terintegrasi Supabase RLS.
-- [x] Admin dapat melakukan CRUD produk real dengan kompresi & konversi gambar ke WebP (maks. 5 MB).
-- [x] Customer dapat melihat stok riil per varian (`warna + size`) sebelum memasukkan ke keranjang.
-- [x] Form checkout mencakup Provinsi, Kota, Kecamatan, Alamat Lengkap, dan Catatan Pengiriman.
-- [x] Halaman pasca-checkout & riwayat order memiliki timer hitung mundur 1 jam, info rekening transfer, upload bukti transfer terkompresi WebP, serta Invoice + Download PDF berstatus `BELUM LUNAS` / `LUNAS`.
-- [x] Admin dapat melihat bukti transfer dan mengonfirmasi pembayaran (`Lunas`) serta mengupdate status pesanan.
-
----
-
-**End of Document — UrbanStore PRD v1.3 (Full End-to-End Flow Edition)**
+**End of Document — UrbanStore PRD v2.0**
