@@ -4,10 +4,17 @@ import { useStore } from '../../context/StoreContext';
 import { formatRupiah } from '../../services/supabaseService';
 import { handleImageError } from '../../utils/storage';
 import { AlertBanner, Button, ConfirmDialog, getButtonClassName } from '../../components/ui';
+import { usePageSeo } from '../../utils/seo';
 
 const FREE_SHIPPING_THRESHOLD = 500000;
 
 export const CartPage: React.FC = () => {
+  usePageSeo({
+    title: 'Keranjang Belanja — UrbanStore Indonesia',
+    description: 'Ringkasan item pilihan di keranjang belanja UrbanStore Indonesia.',
+    path: '/cart',
+    noindex: true,
+  });
   const { cartItems, totalCartCount, updateQuantity, removeCartItem, clearCart, showToast } =
     useStore();
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);

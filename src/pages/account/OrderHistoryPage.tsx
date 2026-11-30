@@ -11,8 +11,15 @@ import {
   isOrderPaymentExpired,
 } from '../../utils/payment';
 import { AlertBanner, StatusBadge, getButtonClassName } from '../../components/ui';
+import { usePageSeo } from '../../utils/seo';
 
 export const OrderHistoryPage: React.FC = () => {
+  usePageSeo({
+    title: 'Riwayat Pesanan — UrbanStore Indonesia',
+    description: 'Pantau status pesanan, pembayaran Mayar.id, dan nomor resi UrbanStore Indonesia.',
+    path: '/account/orders',
+    noindex: true,
+  });
   const { user } = useAuth();
   const { orders } = useStore();
   const [nowTick, setNowTick] = useState<number>(() => Date.now());

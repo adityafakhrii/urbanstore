@@ -2,8 +2,15 @@ import React from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { ToastBanner } from '../components/ToastBanner';
 import { BRAND_ASSETS } from '../data/products';
+import { usePageSeo } from '../utils/seo';
 
 export const AuthLayout: React.FC = () => {
+  usePageSeo({
+    title: 'Masuk Akun — UrbanStore Indonesia',
+    description: 'Autentikasi member dan pengelola UrbanStore Indonesia via Google OAuth.',
+    path: '/login',
+    noindex: true,
+  });
   return (
     <div className="min-h-screen flex flex-col bg-surface font-body-md text-on-surface antialiased">
       <header className="w-full border-b border-border-ecru bg-surface/95 backdrop-blur-md">

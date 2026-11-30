@@ -4,8 +4,15 @@ import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../context/StoreContext';
 import { AccountSettingsPanel } from '../../components/AccountSettingsPanel';
 import { Button, getButtonClassName } from '../../components/ui';
+import { usePageSeo } from '../../utils/seo';
 
 export const ProfilePage: React.FC = () => {
+  usePageSeo({
+    title: 'Profil & Pengaturan Akun — UrbanStore Indonesia',
+    description: 'Kelola profil, alamat pengiriman default, dan riwayat pesanan UrbanStore Indonesia.',
+    path: '/account',
+    noindex: true,
+  });
   const { user, profile, isAdmin, signOut } = useAuth();
   const { showToast, wishlistIds, orders } = useStore();
   const navigate = useNavigate();

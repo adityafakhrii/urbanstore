@@ -6,6 +6,7 @@ import { ToastBanner } from '../components/ToastBanner';
 import { Button, getButtonClassName } from '../components/ui';
 import { BRAND_ASSETS } from '../data/products';
 import { handleImageError } from '../utils/storage';
+import { usePageSeo } from '../utils/seo';
 
 const ADMIN_NAV_ITEMS = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: 'dashboard' },
@@ -18,6 +19,12 @@ const ADMIN_NAV_ITEMS = [
 ];
 
 export const AdminLayout: React.FC = () => {
+  usePageSeo({
+    title: 'Admin Console — UrbanStore Indonesia',
+    description: 'Portal operasional dan manajemen inventaris UrbanStore Indonesia.',
+    path: '/admin/dashboard',
+    noindex: true,
+  });
   const { profile, user, signOut } = useAuth();
   const { showToast } = useStore();
   const navigate = useNavigate();

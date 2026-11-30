@@ -12,6 +12,9 @@ const DEV_API_ROUTES: Record<string, string> = {
   '/api/mayar/webhook': '/api/mayar/webhook.ts',
   '/api/ai/chat': '/api/ai/chat.ts',
   '/api/ai/admin': '/api/ai/admin.ts',
+  '/api/seo': '/api/seo.ts',
+  '/api/sitemap': '/api/sitemap.ts',
+  '/sitemap.xml': '/api/sitemap.ts',
 };
 
 function devApiPlugin(): Plugin {

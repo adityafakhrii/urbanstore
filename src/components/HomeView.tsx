@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { BRAND_ASSETS, CATEGORY_PORTAL_META, Product } from '../data/products';
-import { ActivePage } from './Header';
+import { ActivePage, activePageToPath } from './Header';
 import { handleImageError } from '../utils/storage';
 
 interface HomeViewProps {
@@ -40,12 +41,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
       ? products.slice(0, 4)
       : products.filter((p) => p.bestsellerTab === bestsellerFilter);
 
-  const handlePortalClick = (id: string) => {
-    if (id === 'men') onNavigate('men');
-    else if (id === 'women') onNavigate('women');
-    else if (id === 'bags') onNavigate('bags');
-    else if (id === 'shoes') onNavigate('shoes');
-    else onNavigate('curated-drops');
+  const getPortalPath = (id: string) => {
+    if (id === 'men' || id === 'women' || id === 'bags' || id === 'shoes') {
+      return activePageToPath(id);
+    }
+    return activePageToPath('curated-drops');
   };
 
   return (
@@ -110,10 +110,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="max-w-[1440px] mx-auto px-margin-mobile lg:px-margin">
           <div className="grid grid-cols-3 sm:grid-cols-5 gap-6 sm:gap-8 justify-items-center">
             {categoryPortals.map((portal, index) => (
-              <button
+              <Link
                 key={portal.id}
-                type="button"
-                onClick={() => handlePortalClick(portal.id)}
+                to={getPortalPath(portal.id)}
                 className={`group flex flex-col items-center text-center cursor-pointer ${
                   index === 4 ? 'col-span-3 sm:col-span-1' : ''
                 }`}
@@ -134,7 +133,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   {portal.label}
                 </span>
                 <span className="font-body-sm text-[12px] text-text-muted">{portal.count}</span>
-              </button>
+              </Link>
             ))}
           </div>
         </div>
@@ -151,22 +150,21 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </span>
               <h2 className="font-headline-lg text-headline-lg text-primary tracking-tight">Racun Minggu Ini</h2>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('women')}
+            <Link
+              to="/women"
               className="inline-flex items-center gap-1.5 font-label-uppercase text-label-uppercase uppercase tracking-wider text-primary hover:text-secondary group transition-colors cursor-pointer"
             >
               <span>Lihat Semua Lookbook</span>
-              <span className="material-symbols-outlined text-[16px] group-hover:translate-x-1 transition-transform">
+              <span aria-hidden="true" className="material-symbols-outlined text-[16px] group-hover:translate-x-1 transition-transform">
                 east
               </span>
-            </button>
+            </Link>
           </div>
 
           {/* Asymmetrical Editorial Layout Grid */}
           {!featuredProduct ? (
             <div className="bg-surface-card border border-border-ecru rounded-2xl p-12 text-center">
-              <span className="material-symbols-outlined text-[36px] text-text-muted mb-3">inventory_2</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-[36px] text-text-muted mb-3">inventory_2</span>
               <h3 className="font-headline-sm text-headline-sm text-primary mb-2">
                 Katalog produk masih kosong
               </h3>
@@ -178,38 +176,40 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
               {/* Left Column: Featured Major Look (5 cols) */}
               <div className="lg:col-span-5 bg-surface-card border border-border-ecru rounded-2xl flex flex-col group overflow-hidden">
-                <div
-                  onClick={() => onSelectProduct(featuredProduct)}
-                  className="relative w-full aspect-[4/5] lg:aspect-[3/4] overflow-hidden bg-surface-container-low cursor-pointer"
-                >
-                  {/* Label Badge */}
-                  <div className="absolute top-4 left-4 z-10 bg-primary text-on-primary font-label-uppercase text-[10px] tracking-widest px-3 py-1 rounded-full">
-                    {featuredProduct.badges[0]?.text || 'DROP EKSKLUSIF'}
-                  </div>
-                  <img
-                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-700"
-                    alt={featuredProduct.alt}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    onError={handleImageError}
-                    src={featuredProduct.gallery[1] || featuredProduct.image}
-                  />
+                <div className="relative w-full aspect-[4/5] lg:aspect-[3/4] overflow-hidden bg-surface-container-low">
+                  <Link
+                    to={`/product/${featuredProduct.id}`}
+                    className="block w-full h-full"
+                    aria-label={`Lihat detail ${featuredProduct.name}`}
+                  >
+                    {/* Label Badge */}
+                    <div className="absolute top-4 left-4 z-10 bg-primary text-on-primary font-label-uppercase text-[10px] tracking-widest px-3 py-1 rounded-full">
+                      {featuredProduct.badges[0]?.text || 'DROP EKSKLUSIF'}
+                    </div>
+                    <img
+                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-700"
+                      alt={featuredProduct.alt}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      onError={handleImageError}
+                      src={featuredProduct.gallery[1] || featuredProduct.image}
+                    />
+                  </Link>
                   {/* Quick Add Overlay Trigger */}
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onAddToBag(featuredProduct, featuredProduct.defaultSize, featuredProduct.colors[0]?.name);
-                    }}
+                    onClick={() =>
+                      onAddToBag(featuredProduct, featuredProduct.defaultSize, featuredProduct.colors[0]?.name)
+                    }
                     title="Tambah ke Bag"
                     aria-label={`Tambah ${featuredProduct.name} ke Bag`}
                     className="absolute bottom-4 right-4 z-10 w-10 h-10 rounded-full bg-surface-card/90 backdrop-blur-sm border border-border-ecru flex items-center justify-center text-primary shadow-sm hover:bg-primary hover:text-on-primary transition-all duration-200 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[20px]">add</span>
+                    <span aria-hidden="true" className="material-symbols-outlined text-[20px]">add</span>
                   </button>
                 </div>
                 <div className="p-6 flex flex-col flex-1 justify-between bg-surface-card">
-                  <div onClick={() => onSelectProduct(featuredProduct)} className="cursor-pointer">
+                  <Link to={`/product/${featuredProduct.id}`} className="block">
                     <div className="flex items-center gap-2 mb-2">
                       <span className="inline-block px-2 py-0.5 text-[10px] font-label-uppercase uppercase tracking-wider bg-surface-sand text-secondary font-medium">
                         {featuredProduct.fitScale}
@@ -220,16 +220,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       {featuredProduct.name}
                     </h3>
                     <p className="font-body-md text-body-md text-text-muted">{featuredProduct.subtitle}</p>
-                  </div>
+                  </Link>
                   <div className="flex items-center justify-between pt-6 border-t border-border-ecru mt-4">
                     <span className="font-price-lg text-price-lg text-primary">{featuredProduct.priceFormatted}</span>
-                    <button
-                      type="button"
-                      onClick={() => onSelectProduct(featuredProduct)}
+                    <Link
+                      to={`/product/${featuredProduct.id}`}
                       className="font-label-uppercase text-label-uppercase uppercase text-primary underline underline-offset-4 hover:text-secondary transition-colors cursor-pointer"
                     >
                       Lihat Cepat
-                    </button>
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -238,37 +237,37 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6 lg:gap-8">
                 {sideProducts.map((prod) => (
                   <div key={prod.id} className="bg-surface-card border border-border-ecru flex flex-col group">
-                    <div
-                      onClick={() => onSelectProduct(prod)}
-                      className="relative w-full aspect-square overflow-hidden bg-surface-container-low cursor-pointer"
-                    >
-                      <img
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        alt={prod.alt}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        onError={handleImageError}
-                        src={prod.image}
-                      />
+                    <div className="relative w-full aspect-square overflow-hidden bg-surface-container-low">
+                      <Link
+                        to={`/product/${prod.id}`}
+                        className="block w-full h-full"
+                        aria-label={`Lihat detail ${prod.name}`}
+                      >
+                        <img
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          alt={prod.alt}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          onError={handleImageError}
+                          src={prod.image}
+                        />
+                      </Link>
                       <button
                         type="button"
-                        aria-label="Toggle wishlist"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onToggleWishlist(prod.id);
-                        }}
+                        aria-label={`Simpan ${prod.name} ke wishlist`}
+                        onClick={() => onToggleWishlist(prod.id)}
                         className={`absolute top-3 right-3 transition-colors p-1 cursor-pointer ${
                           wishlistIds.includes(prod.id)
                             ? 'text-error'
                             : 'text-on-surface-variant hover:text-error'
                         }`}
                       >
-                        <span className="material-symbols-outlined text-[20px]">favorite</span>
+                        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">favorite</span>
                       </button>
                     </div>
-                    <div
-                      onClick={() => onSelectProduct(prod)}
-                      className="p-4 flex flex-col justify-between flex-1 cursor-pointer"
+                    <Link
+                      to={`/product/${prod.id}`}
+                      className="p-4 flex flex-col justify-between flex-1"
                     >
                       <div>
                         <h4 className="font-body-md text-body-md font-medium text-primary group-hover:text-secondary transition-colors">
@@ -286,7 +285,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           {prod.inStock ? 'Stok Ready' : 'Habis'}
                         </span>
                       </div>
-                    </div>
+                    </Link>
                   </div>
                 ))}
               </div>
@@ -307,13 +306,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   Koleksi kurasi buat mix, match, dan repeat tiap hari. Tampil mewah tanpa ribet.
                 </p>
                 <div>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('bags')}
+                  <Link
+                    to="/bags"
                     className="inline-flex items-center justify-center px-6 py-3 bg-primary text-on-primary font-label-uppercase text-label-uppercase uppercase tracking-[0.14em] hover:bg-neutral-800 transition-colors cursor-pointer"
                   >
                     Explore Koleksi Kulit
-                  </button>
+                  </Link>
                 </div>
               </div>
               <div className="md:col-span-6 h-64 sm:h-80 md:h-[380px] relative overflow-hidden">
@@ -383,13 +381,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   key={product.id}
                   className="bg-surface-card border border-border-ecru flex flex-col group transition-all duration-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)]"
                 >
-                  <div
-                    onClick={() => onSelectProduct(product)}
-                    className="relative w-full aspect-[3/4] overflow-hidden bg-surface-container cursor-pointer"
-                  >
+                  <div className="relative w-full aspect-[3/4] overflow-hidden bg-surface-container">
                     {firstBadge && (
                       <span
-                        className={`absolute top-3 left-3 z-10 font-label-uppercase text-[10px] tracking-wider px-2 py-0.5 font-semibold ${
+                        className={`absolute top-3 left-3 z-10 font-label-uppercase text-[10px] tracking-wider px-2 py-0.5 font-semibold pointer-events-none ${
                           firstBadge.variant === 'secondary'
                             ? 'bg-secondary text-on-secondary'
                             : 'bg-primary text-on-primary'
@@ -400,25 +395,28 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     )}
                     <button
                       type="button"
-                      aria-label="Toggle wishlist"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleWishlist(product.id);
-                      }}
+                      aria-label={`Simpan ${product.name} ke wishlist`}
+                      onClick={() => onToggleWishlist(product.id)}
                       className={`absolute top-3 right-3 z-10 p-1.5 rounded-full bg-surface-card/80 backdrop-blur-sm transition-colors cursor-pointer ${
                         isWishlisted ? 'text-error' : 'text-on-surface hover:text-error'
                       }`}
                     >
-                      <span className="material-symbols-outlined text-[18px]">favorite</span>
+                      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">favorite</span>
                     </button>
-                    <img
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      alt={product.alt}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      onError={handleImageError}
-                      src={product.image}
-                    />
+                    <Link
+                      to={`/product/${product.id}`}
+                      className="block w-full h-full"
+                      aria-label={`Lihat detail ${product.name}`}
+                    >
+                      <img
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        alt={product.alt}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        onError={handleImageError}
+                        src={product.image}
+                      />
+                    </Link>
                   </div>
 
                   <div className="p-5 flex flex-col flex-1 justify-between">
@@ -438,13 +436,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           ))}
                         </div>
                       </div>
-                      <h3
-                        onClick={() => onSelectProduct(product)}
-                        className="font-body-md text-body-md font-medium text-primary line-clamp-1 cursor-pointer hover:text-secondary transition-colors"
-                      >
-                        {product.name}
-                      </h3>
-                      <p className="font-body-sm text-body-sm text-text-muted mb-4">{product.subtitle}</p>
+                      <Link to={`/product/${product.id}`} className="block">
+                        <h3 className="font-body-md text-body-md font-medium text-primary line-clamp-1 hover:text-secondary transition-colors">
+                          {product.name}
+                        </h3>
+                        <p className="font-body-sm text-body-sm text-text-muted mb-4">{product.subtitle}</p>
+                      </Link>
 
                       {/* Quick Size Selector Chips */}
                       <div className="flex flex-wrap items-center gap-1.5 mb-4">
@@ -502,13 +499,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           {/* Centered Catalog Link */}
           <div className="mt-12 text-center">
-            <button
-              type="button"
-              onClick={() => onNavigate('curated-drops')}
+            <Link
+              to="/curated-drops"
               className="inline-flex items-center justify-center px-10 py-3.5 rounded-xl border border-primary text-primary hover:bg-primary hover:text-on-primary font-label-uppercase text-label-uppercase tracking-[0.14em] uppercase transition-all duration-300 cursor-pointer"
             >
               Lihat Semua Koleksi ({products.length} Kurasi)
-            </button>
+            </Link>
           </div>
         </div>
       </section>

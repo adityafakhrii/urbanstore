@@ -1,0 +1,21 @@
+User-agent: *
+Allow: /
+Allow: /women
+Allow: /men
+Allow: /bags
+Allow: /shoes
+Allow: /curated-drops
+Allow: /about
+Allow: /product/
+
+Disallow: /admin
+Disallow: /account
+Disallow: /checkout
+Disallow: /orders/
+Disallow: /cart
+Disallow: /wishlist
+Disallow: /login
+Disallow: /register
+Disallow: /auth/
+
+Sitemap: https://urbanstore-vcb.vercel.app/sitemap.xml

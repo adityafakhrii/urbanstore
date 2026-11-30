@@ -1,0 +1,141 @@
+export const BRAND_SEO = {
+  siteName: 'UrbanStore Indonesia',
+  shortName: 'UrbanStore',
+  defaultOrigin: 'https://urbanstore-vcb.vercel.app',
+  defaultTitle: 'UrbanStore Indonesia — Curated Editorial Fashion & Quiet Luxury',
+  defaultDescription:
+    'Online store fashion pria dan wanita kurasi dengan estetika Quiet Luxury, panduan ukuran visual Anti-Zonk, garansi tukar size 30 hari, dan checkout sat-set via Mayar.id.',
+  ogImagePath: '/images/og-banner.jpg',
+  ogImageWidth: '1200',
+  ogImageHeight: '630',
+  ogImageType: 'image/jpeg',
+  ogImageAlt: 'UrbanStore Indonesia — Curated Editorial Fashion & Quiet Luxury Lookbook',
+  logoPath: '/images/urbanstore-logo.jpg',
+  locale: 'id_ID',
+} as const;
+
+export interface StaticRouteSeo {
+  title: string;
+  description: string;
+  image?: string;
+  imageAlt?: string;
+  noindex?: boolean;
+}
+
+export const STATIC_ROUTE_SEO: Record<string, StaticRouteSeo> = {
+  '/': {
+    title: BRAND_SEO.defaultTitle,
+    description: BRAND_SEO.defaultDescription,
+    image: BRAND_SEO.ogImagePath,
+    imageAlt: BRAND_SEO.ogImageAlt,
+  },
+  '/women': {
+    title: 'Koleksi Wanita Quiet Luxury — UrbanStore Indonesia',
+    description:
+      'Jelajahi dress, blazer linen Eropa, sutra Mulberry, dan kasmir wanita kurasi dengan Size Guide Anti-Zonk & garansi tukar size 30 hari.',
+    image: BRAND_SEO.ogImagePath,
+    imageAlt: 'Koleksi Fashion Wanita Quiet Luxury UrbanStore Indonesia',
+  },
+  '/men': {
+    title: 'Koleksi Pria Minimalist Tailoring — UrbanStore Indonesia',
+    description:
+      'Koleksi kemeja linen, blazer santai, knitwear, dan celana tailored pria berestetika Quiet Luxury yang nyaman dipakai seharian.',
+    image: BRAND_SEO.ogImagePath,
+    imageAlt: 'Koleksi Fashion Pria Minimalist Tailoring UrbanStore Indonesia',
+  },
+  '/bags': {
+    title: 'Tas Kulit Calfskin Kurasi — UrbanStore Indonesia',
+    description:
+      'Tas kulit calfskin struktural, tote bag, dan crossbody minimalis dengan hardware brass berkualitas dari UrbanStore Atelier.',
+    image: BRAND_SEO.ogImagePath,
+    imageAlt: 'Koleksi Tas Kulit Kurasi UrbanStore Indonesia',
+  },
+  '/shoes': {
+    title: 'Sepatu & Loafers Blake-Stitched — UrbanStore Indonesia',
+    description:
+      'Sepatu kulit penny loafer, mule, dan court sneaker minimalis dengan konstruksi Blake-stitched yang ringan dan empuk seharian.',
+    image: BRAND_SEO.ogImagePath,
+    imageAlt: 'Koleksi Sepatu & Loafers Kurasi UrbanStore Indonesia',
+  },
+  '/curated-drops': {
+    title: 'Curated Drops Vol. 01 · Katalog Lengkap — UrbanStore Indonesia',
+    description:
+      'Rilisan kapsul terbatas pria, wanita, tas kulit, dan sepatu pilihan UrbanStore Indonesia. Gratis ongkir min. Rp 500.000.',
+    image: BRAND_SEO.ogImagePath,
+    imageAlt: 'Curated Drops Vol. 01 UrbanStore Indonesia',
+  },
+  '/about': {
+    title: 'Tentang Atelier & Manifesto Anti-Zonk — UrbanStore Indonesia',
+    description:
+      'Kenali filosofi Arsitektur Busana Tropis Modern UrbanStore Indonesia, transparansi serat alami, dan janji garansi tukar size 30 hari.',
+    image: '/images/hero-lineup.jpg',
+    imageAlt: 'UrbanStore Editorial Atelier Lookbook Lineup',
+  },
+  '/cart': {
+    title: 'Keranjang Belanja — UrbanStore Indonesia',
+    description: 'Ringkasan item pilihan di keranjang belanja UrbanStore Indonesia.',
+    noindex: true,
+  },
+  '/wishlist': {
+    title: 'Wishlist Favorit — UrbanStore Indonesia',
+    description: 'Daftar outfit favorit tersimpan di UrbanStore Indonesia.',
+    noindex: true,
+  },
+  '/checkout': {
+    title: 'Checkout & Pengiriman — UrbanStore Indonesia',
+    description: 'Halaman checkout dan pembayaran otomatis Mayar.id UrbanStore Indonesia.',
+    noindex: true,
+  },
+  '/login': {
+    title: 'Masuk Akun Member — UrbanStore Indonesia',
+    description: 'Masuk dengan Google ke akun member UrbanStore Indonesia.',
+    noindex: true,
+  },
+  '/register': {
+    title: 'Daftar Akun Member — UrbanStore Indonesia',
+    description: 'Daftar dengan Google sebagai member UrbanStore Indonesia.',
+    noindex: true,
+  },
+};
+
+export function isNoindexPath(pathname: string): boolean {
+  const clean = pathname.split('?')[0].toLowerCase();
+  if (STATIC_ROUTE_SEO[clean]?.noindex) return true;
+  return (
+    clean.startsWith('/admin') ||
+    clean.startsWith('/account') ||
+    clean.startsWith('/orders/') ||
+    clean.startsWith('/auth/') ||
+    clean === '/checkout' ||
+    clean === '/cart' ||
+    clean === '/wishlist' ||
+    clean === '/login' ||
+    clean === '/register'
+  );
+}
+
+export function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function formatRupiahServer(amount: number): string {
+  const num = Math.max(0, Math.round(Number(amount) || 0));
+  return `Rp ${num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+}
+
+export function getCanonicalSiteOrigin(): string {
+  const raw = (
+    process.env.APP_URL ||
+    process.env.VITE_APP_URL ||
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+    BRAND_SEO.defaultOrigin
+  ).trim();
+  if (!raw || raw === 'MY_APP_URL') return BRAND_SEO.defaultOrigin;
+  const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  return withProto.replace(/\/+$/, '');
+}

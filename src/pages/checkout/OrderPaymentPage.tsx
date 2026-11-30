@@ -20,6 +20,7 @@ import {
   isOrderPaymentExpired,
 } from '../../utils/payment';
 import { AlertBanner, Button, StatusBadge, getButtonClassName } from '../../components/ui';
+import { usePageSeo } from '../../utils/seo';
 
 function toSafeErrorString(val: unknown): string | null {
   if (!val) return null;
@@ -39,6 +40,14 @@ function toSafeErrorString(val: unknown): string | null {
 
 export const OrderPaymentPage: React.FC = () => {
   const { orderNumber } = useParams<{ orderNumber: string }>();
+  usePageSeo({
+    title: orderNumber
+      ? `Pembayaran Order #${orderNumber} — UrbanStore Indonesia`
+      : 'Pembayaran Pesanan — UrbanStore Indonesia',
+    description: 'Status dan pembayaran pesanan via Mayar.id Payment Gateway UrbanStore Indonesia.',
+    path: `/orders/${encodeURIComponent(orderNumber || '')}/payment`,
+    noindex: true,
+  });
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { orders, useSupabaseDb, updateOrder, loadCatalog, showToast } = useStore();

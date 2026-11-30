@@ -33,7 +33,22 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|images/|favicon\\.ico|robots\\.txt).*)",
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/((?!api/|assets/|images/|favicon\\.ico|robots\\.txt|sitemap\\.xml).*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|Googlebot|bingbot|Applebot|Pinterestbot|Embedly|SkypeUriPreview|vkShare).*"
+        }
+      ],
+      "destination": "/api/seo?path=/$1"
+    },
+    {
+      "source": "/((?!api/|assets/|images/|favicon\\.ico|robots\\.txt|sitemap\\.xml).*)",
       "destination": "/index.html"
     }
   ]

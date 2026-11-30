@@ -24,8 +24,15 @@ import {
   TextareaField,
   getButtonClassName,
 } from '../../components/ui';
+import { usePageSeo } from '../../utils/seo';
 
 export const CheckoutPage: React.FC = () => {
+  usePageSeo({
+    title: 'Checkout & Pengiriman — UrbanStore Indonesia',
+    description: 'Halaman checkout dan pembayaran otomatis Mayar.id UrbanStore Indonesia.',
+    path: '/checkout',
+    noindex: true,
+  });
   const navigate = useNavigate();
   const { profile, user } = useAuth();
   const {

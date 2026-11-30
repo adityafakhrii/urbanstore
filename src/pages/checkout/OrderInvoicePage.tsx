@@ -8,9 +8,18 @@ import {
 } from '../../services/supabaseService';
 import { formatCourierLabel, formatPaymentMethodLabel, getInvoiceStamp } from '../../utils/payment';
 import { Button, getButtonClassName } from '../../components/ui';
+import { usePageSeo } from '../../utils/seo';
 
 export const OrderInvoicePage: React.FC = () => {
   const { orderNumber } = useParams<{ orderNumber: string }>();
+  usePageSeo({
+    title: orderNumber
+      ? `Invoice #${orderNumber} — UrbanStore Indonesia`
+      : 'Invoice Pesanan — UrbanStore Indonesia',
+    description: 'Dokumen invoice resmi pesanan UrbanStore Indonesia.',
+    path: `/orders/${encodeURIComponent(orderNumber || '')}/invoice`,
+    noindex: true,
+  });
   const { orders, useSupabaseDb } = useStore();
 
   const localMatch = orders.find((o) => o.id === orderNumber);

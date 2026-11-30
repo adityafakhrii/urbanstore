@@ -4,8 +4,15 @@ import { useStore } from '../../context/StoreContext';
 import { formatRupiah } from '../../services/supabaseService';
 import { handleImageError } from '../../utils/storage';
 import { Button, getButtonClassName } from '../../components/ui';
+import { usePageSeo } from '../../utils/seo';
 
 export const WishlistPage: React.FC = () => {
+  usePageSeo({
+    title: 'Wishlist Favorit — UrbanStore Indonesia',
+    description: 'Daftar outfit favorit tersimpan di UrbanStore Indonesia.',
+    path: '/wishlist',
+    noindex: true,
+  });
   const navigate = useNavigate();
   const { products, wishlistIds, toggleWishlist, addToBag } = useStore();
 

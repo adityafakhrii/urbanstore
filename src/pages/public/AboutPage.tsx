@@ -2,9 +2,28 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
 import { Button, getButtonClassName } from '../../components/ui';
+import { getSiteOrigin, usePageSeo } from '../../utils/seo';
 
 export const AboutPage: React.FC = () => {
   const { setSizeGuideOpen } = useStore();
+  const origin = getSiteOrigin();
+
+  usePageSeo({
+    title: 'Tentang Atelier & Manifesto Anti-Zonk — UrbanStore Indonesia',
+    description:
+      'Kenali filosofi Arsitektur Busana Tropis Modern UrbanStore Indonesia, transparansi serat alami, dan janji garansi tukar size 30 hari.',
+    path: '/about',
+    image: '/images/hero-lineup.jpg',
+    imageAlt: 'UrbanStore Editorial Atelier Lookbook Lineup',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'AboutPage',
+      name: 'Tentang UrbanStore Indonesia',
+      url: `${origin}/about`,
+      description:
+        'Filosofi Arsitektur Busana Tropis Modern, material alami pilihan, dan Atelier Fit Index dari UrbanStore Indonesia.',
+    },
+  });
 
   return (
     <div className="max-w-5xl mx-auto px-5 sm:px-8 py-8 sm:py-12 space-y-10">

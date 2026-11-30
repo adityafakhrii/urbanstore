@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { BRAND_ASSETS, Product } from '../data/products';
 import { ActivePage } from './Header';
 import { handleImageError, useModalEffects } from '../utils/storage';
@@ -276,20 +277,23 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         key={product.id}
         className="group flex flex-col bg-surface-card rounded-DEFAULT overflow-hidden transition-all duration-300 hover:shadow-md"
       >
-        <div
-          onClick={() => onSelectProduct(product)}
-          className="relative aspect-[3/4] bg-surface-container-low overflow-hidden cursor-pointer"
-        >
-          <img
-            className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
-            alt={product.alt}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onError={handleImageError}
-            src={product.image}
-          />
+        <div className="relative aspect-[3/4] bg-surface-container-low overflow-hidden">
+          <Link
+            to={`/product/${product.id}`}
+            className="block w-full h-full"
+            aria-label={`Lihat detail ${product.name}`}
+          >
+            <img
+              className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
+              alt={product.alt}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={handleImageError}
+              src={product.image}
+            />
+          </Link>
           {/* Micro Badges */}
-          <div className="absolute top-3 left-3 flex flex-col gap-1.5">
+          <div className="absolute top-3 left-3 flex flex-col gap-1.5 pointer-events-none">
             {product.badges.map((b, idx) => (
               <span
                 key={idx}
@@ -309,26 +313,20 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           {/* Wishlist Button */}
           <button
             type="button"
-            aria-label="Add to wishlist"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleWishlist(product.id);
-            }}
+            aria-label={`Simpan ${product.name} ke wishlist`}
+            onClick={() => onToggleWishlist(product.id)}
             className={`absolute top-3 right-3 w-8 h-8 rounded-full bg-surface-bright/80 hover:bg-surface-bright flex items-center justify-center transition-colors cursor-pointer ${
               isWishlisted ? 'text-error' : 'text-on-surface'
             }`}
           >
-            <span className="material-symbols-outlined text-[18px]">favorite</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[18px]">favorite</span>
           </button>
 
           {/* Quick Add Overlay (always visible on touch/mobile, hover on sm+) */}
           <div className="absolute inset-x-3 bottom-3 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200">
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onAddToBag(product, quickAddSize, product.colors[0]?.name);
-              }}
+              onClick={() => onAddToBag(product, quickAddSize, product.colors[0]?.name)}
               className="w-full bg-primary text-on-primary py-2.5 font-label-uppercase text-label-uppercase uppercase tracking-wider rounded-DEFAULT hover:bg-primary-container shadow-md flex items-center justify-center gap-1 cursor-pointer"
             >
               <span>+ Tambah ke Bag</span>
@@ -336,9 +334,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           </div>
         </div>
 
-        <div
-          onClick={() => onSelectProduct(product)}
-          className="p-4 flex flex-col flex-1 justify-between gap-3 bg-surface-card cursor-pointer"
+        <Link
+          to={`/product/${product.id}`}
+          className="p-4 flex flex-col flex-1 justify-between gap-3 bg-surface-card"
         >
           <div>
             <div className="flex items-baseline justify-between mb-1 gap-2">
@@ -379,7 +377,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               ))}
             </div>
           </div>
-        </div>
+        </Link>
       </article>
     );
   };
@@ -390,14 +388,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       <section className="w-full bg-surface-bright pt-8 pb-6 sm:pt-10 sm:pb-7">
         <div className="max-w-[1440px] mx-auto px-margin-mobile lg:px-margin">
           {/* Breadcrumb Bar */}
-          <nav className="flex items-center gap-2 mb-3 font-label-uppercase text-[11px] text-text-muted">
-            <button
-              type="button"
-              onClick={() => onNavigate('home')}
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 mb-3 font-label-uppercase text-[11px] text-text-muted">
+            <Link
+              to="/"
               className="hover:text-primary transition-colors cursor-pointer uppercase"
             >
               Home
-            </button>
+            </Link>
             <span className="text-surface-dim">/</span>
             <span className="text-primary font-medium uppercase">
               {collectionMeta.breadcrumbCategory}
