@@ -14,7 +14,6 @@ const ADMIN_NAV_ITEMS = [
   { to: '/admin/reports', label: 'Laporan Penjualan', icon: 'analytics' },
   { to: '/admin/products', label: 'Products & Inventory', icon: 'inventory_2' },
   { to: '/admin/promos', label: 'Promos', icon: 'local_offer' },
-  { to: '/admin/subscribers', label: 'Subscribers', icon: 'mail' },
   { to: '/admin/account', label: 'Pengaturan Akun', icon: 'manage_accounts' },
 ];
 

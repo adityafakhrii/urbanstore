@@ -1,29 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { subscribeNewsletterInDb } from '../services/supabaseService';
 import { useStore } from '../context/StoreContext';
 
 export const Footer: React.FC = () => {
-  const { setSizeGuideOpen, showToast } = useStore();
-  const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
-
-  const handleSubscribe = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-    if (!isValidEmail) {
-      showToast('Masukin email yang valid dulu ya biar nggak ketinggalan drop baru!');
-      return;
-    }
-    const res = await subscribeNewsletterInDb(email);
-    if (!res.ok) {
-      showToast('Mantap! Email kamu udah tercatat untuk info drop terbaru.');
-    } else {
-      showToast('Mantap! Kamu udah masuk list VIP buat dapetin spill drop terbaru.');
-    }
-    setSubscribed(true);
-    setEmail('');
-  };
+  const { setSizeGuideOpen } = useStore();
 
   return (
     <footer className="w-full bg-surface-sand border-t border-border-ecru mt-space-2xl print:hidden">
@@ -33,29 +13,9 @@ export const Footer: React.FC = () => {
             <span className="font-headline-sm text-headline-sm text-primary block mb-space-sm">
               UrbanStore Editorial
             </span>
-            <p className="font-body-md text-body-md text-text-muted mb-space-lg max-w-sm">
+            <p className="font-body-md text-body-md text-text-muted max-w-sm">
               Kurasi outfit modern tailoring dengan vibe quiet luxury. Pas di badan, estetik, dan timeless.
             </p>
-            <form onSubmit={handleSubscribe} className="space-y-space-xs">
-              <label className="block font-label-uppercase text-label-uppercase uppercase text-text-muted">
-                DAPETIN SPILL DROP BARU
-              </label>
-              <div className="flex items-center max-w-md">
-                <input
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="flex-1 bg-surface-card border border-border-ecru px-space-md py-2.5 text-body-sm font-body-sm text-on-surface rounded-l-DEFAULT focus:outline-none focus:border-primary"
-                  placeholder={subscribed ? 'Udah terdaftar di VIP list ✨' : 'Masukin email kamu...'}
-                  type="email"
-                />
-                <button
-                  type="submit"
-                  className="bg-primary text-on-primary font-label-uppercase text-label-uppercase uppercase px-space-lg py-2.5 rounded-r-DEFAULT hover:bg-neutral-800 transition-colors shrink-0 cursor-pointer"
-                >
-                  Langganan
-                </button>
-              </div>
-            </form>
           </div>
 
           <div>

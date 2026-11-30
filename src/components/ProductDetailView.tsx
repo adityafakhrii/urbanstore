@@ -4,7 +4,7 @@ import { ActivePage } from './Header';
 import { handleImageError } from '../utils/storage';
 import { fetchProductVariants, ProductVariantRow } from '../services/supabaseService';
 
-const CATEGORY_ROUTE_MAP: Record<Product['category'], { page: ActivePage; label: string }> = {
+const CATEGORY_ROUTE_MAP: Record<string, { page: ActivePage; label: string }> = {
   women: { page: 'women', label: 'Wanita' },
   men: { page: 'men', label: 'Pria' },
   bags: { page: 'bags', label: 'Tas' },
@@ -81,7 +81,10 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   const isOutOfStock = !product.inStock || (selectedSize ? isSizeUnavailable(selectedSize) : false);
 
   const isWishlisted = wishlistIds.includes(product.id);
-  const categoryMeta = CATEGORY_ROUTE_MAP[product.category];
+  const categoryMeta = CATEGORY_ROUTE_MAP[product.category] || {
+    page: 'curated-drops' as ActivePage,
+    label: product.category || 'Koleksi',
+  };
 
   const handleAddClick = () => {
     if (!selectedSize) {

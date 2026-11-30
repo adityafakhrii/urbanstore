@@ -211,6 +211,35 @@ export interface CustomSelectProps extends BaseFieldProps {
   disabled?: boolean;
   size?: 'sm' | 'md';
   id?: string;
+  allowCreate?: boolean;
+  createPlaceholder?: string;
+  storageKey?: string;
+}
+
+function loadCustomSelectOptions(storageKey?: string): SelectOption[] {
+  if (!storageKey || typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      .map((val) => ({ value: val, label: val }));
+  } catch {
+    return [];
+  }
+}
+
+function saveCustomSelectOption(storageKey: string | undefined, newValue: string) {
+  if (!storageKey || typeof window === 'undefined') return;
+  try {
+    const existing = loadCustomSelectOptions(storageKey).map((o) => o.value);
+    if (existing.some((v) => v.toLowerCase() === newValue.toLowerCase())) return;
+    window.localStorage.setItem(storageKey, JSON.stringify([...existing, newValue]));
+  } catch {
+    // Ignore localStorage quota/restriction errors
+  }
 }
 
 export const CustomSelect: React.FC<CustomSelectProps> = ({
@@ -226,13 +255,56 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   disabled = false,
   size = 'md',
   id,
+  allowCreate = false,
+  createPlaceholder = 'Tambah opsi baru (Enter)...',
+  storageKey,
 }) => {
   const autoId = useId();
   const fieldId = id || autoId;
   const [open, setOpen] = useState(false);
+  const [customInput, setCustomInput] = useState('');
+  const [savedCustomOptions, setSavedCustomOptions] = useState<SelectOption[]>(() =>
+    loadCustomSelectOptions(storageKey)
+  );
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const selectedOption = options.find((opt) => opt.value === value);
+  const mergedOptions = React.useMemo(() => {
+    const map = new Map<string, SelectOption>();
+    [...options, ...savedCustomOptions].forEach((opt) => {
+      if (!map.has(opt.value)) {
+        map.set(opt.value, opt);
+      }
+    });
+    if (value && !map.has(value)) {
+      map.set(value, { value, label: value });
+    }
+    return Array.from(map.values());
+  }, [options, savedCustomOptions, value]);
+
+  const selectedOption = mergedOptions.find((opt) => opt.value === value);
+
+  const handleCommitCustomOption = () => {
+    const trimmed = customInput.trim();
+    if (!trimmed) return;
+    const match = mergedOptions.find(
+      (opt) =>
+        opt.value.toLowerCase() === trimmed.toLowerCase() ||
+        opt.label.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (match) {
+      onChange(match.value);
+      setCustomInput('');
+      setOpen(false);
+      return;
+    }
+
+    const newOpt: SelectOption = { value: trimmed, label: trimmed };
+    setSavedCustomOptions((prev) => [...prev, newOpt]);
+    saveCustomSelectOption(storageKey, trimmed);
+    onChange(trimmed);
+    setCustomInput('');
+    setOpen(false);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -289,12 +361,12 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       {open && (
         <div
           role="listbox"
-          className="absolute left-0 right-0 mt-1.5 z-50 bg-surface-card border border-border-ecru rounded-2xl shadow-xl py-1.5 max-h-64 overflow-y-auto animate-fade-in"
+          className="absolute left-0 right-0 mt-1.5 z-50 bg-surface-card border border-border-ecru rounded-2xl shadow-xl py-1.5 max-h-72 overflow-y-auto animate-fade-in"
         >
-          {options.length === 0 ? (
+          {mergedOptions.length === 0 ? (
             <div className="px-3.5 py-2.5 text-xs text-text-muted">Tidak ada pilihan</div>
           ) : (
-            options.map((opt) => {
+            mergedOptions.map((opt) => {
               const isSelected = opt.value === value;
               return (
                 <button
@@ -329,6 +401,24 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
               );
             })
           )}
+          {allowCreate && (
+            <div className="px-2.5 pt-1.5 pb-1 mt-1 border-t border-border-ecru">
+              <input
+                type="text"
+                value={customInput}
+                onChange={(e) => setCustomInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleCommitCustomOption();
+                  }
+                }}
+                placeholder={createPlaceholder}
+                className="w-full h-9 px-2.5 rounded-xl bg-surface border border-border-ecru text-xs text-primary placeholder:text-text-muted/75 focus:outline-none focus:border-primary"
+              />
+            </div>
+          )}
         </div>
       )}
       <FieldFooter hint={hint} error={error} />
@@ -337,24 +427,12 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
 };
 
 /* -------------------------------------------------------------------------- */
-/* 5. ColorPickerField (Editorial Swatches + Custom Circular Picker + Hex)    */
+/* 5. ColorPickerField (Direct Circular Color Picker + Editable Hex)          */
 /* -------------------------------------------------------------------------- */
-
-const EDITORIAL_COLOR_PRESETS = [
-  { name: 'Obsidian', hex: '#1A1A1A' },
-  { name: 'Natural Cream', hex: '#F5F2EB' },
-  { name: 'Warm Sand', hex: '#D6C7B2' },
-  { name: 'Terracotta', hex: '#855224' },
-  { name: 'Olive', hex: '#4A5D4E' },
-  { name: 'Midnight Navy', hex: '#1E293B' },
-  { name: 'Pure White', hex: '#FFFFFF' },
-  { name: 'Stone Grey', hex: '#6B665F' },
-];
 
 export interface ColorPickerFieldProps extends BaseFieldProps {
   value: string;
   onChange: (hex: string) => void;
-  onPresetNameSelect?: (name: string) => void;
 }
 
 export const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
@@ -365,7 +443,6 @@ export const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
   containerClassName = '',
   value,
   onChange,
-  onPresetNameSelect,
 }) => {
   const autoId = useId();
   const normalizedHex = /^#[0-9A-Fa-f]{6}$/.test(value) ? value : '#1A1A1A';
@@ -376,60 +453,33 @@ export const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
       <div
         className={[
           CONTROL_BASE,
-          'p-2.5 space-y-2.5',
+          'h-11 px-3 flex items-center gap-2.5',
           error ? CONTROL_ERROR : '',
         ]
           .filter(Boolean)
           .join(' ')}
       >
-        {/* Top Row: Circular Swatch Trigger + Editable Hex Text */}
-        <div className="flex items-center gap-2.5">
-          <label
-            title="Pilih warna bebas"
-            className="relative w-8 h-8 rounded-full border border-border-ecru shadow-xs overflow-hidden shrink-0 cursor-pointer ring-offset-1 hover:ring-2 hover:ring-primary/30 transition-all"
-            style={{ backgroundColor: normalizedHex }}
-          >
-            <input
-              type="color"
-              value={normalizedHex}
-              onChange={(e) => onChange(e.target.value.toUpperCase())}
-              className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-            />
-          </label>
+        <label
+          title="Pilih warna"
+          className="relative w-7 h-7 rounded-full border border-border-ecru shadow-xs overflow-hidden shrink-0 cursor-pointer ring-offset-1 hover:ring-2 hover:ring-primary/30 transition-all"
+          style={{ backgroundColor: normalizedHex }}
+        >
           <input
-            id={autoId}
-            type="text"
-            value={value}
+            type="color"
+            value={normalizedHex}
             onChange={(e) => onChange(e.target.value.toUpperCase())}
-            placeholder="#F5F2EB"
-            maxLength={7}
-            className="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-surface border border-border-ecru font-mono text-xs text-primary focus:outline-none focus:border-primary"
+            className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
           />
-        </div>
-
-        {/* Preset Swatches */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          {EDITORIAL_COLOR_PRESETS.map((preset) => {
-            const active = normalizedHex.toUpperCase() === preset.hex.toUpperCase();
-            return (
-              <button
-                key={preset.hex}
-                type="button"
-                title={preset.name}
-                onClick={() => {
-                  onChange(preset.hex);
-                  onPresetNameSelect?.(preset.name);
-                }}
-                style={{ backgroundColor: preset.hex }}
-                className={`w-5 h-5 rounded-full border transition-transform cursor-pointer ${
-                  active
-                    ? 'border-primary ring-2 ring-primary/30 scale-110'
-                    : 'border-border-ecru hover:scale-105'
-                }`}
-              />
-            );
-          })}
-        </div>
+        </label>
+        <input
+          id={autoId}
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value.toUpperCase())}
+          placeholder="#1A1A1A"
+          maxLength={7}
+          className="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-surface border border-border-ecru font-mono text-xs text-primary focus:outline-none focus:border-primary"
+        />
       </div>
       <FieldFooter hint={hint} error={error} />
     </div>

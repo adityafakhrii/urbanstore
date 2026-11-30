@@ -198,17 +198,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     } else if (sortBy === 'Harga: Tinggi ke Rendah') {
       list.sort((a, b) => b.price - a.price);
     } else if (sortBy === 'Drop Terbaru') {
-      list.sort(
-        (a, b) =>
-          (b.badges[0]?.text === 'DROP BARU' ? 1 : 0) -
-          (a.badges[0]?.text === 'DROP BARU' ? 1 : 0)
-      );
+      list.sort((a, b) => (b.inStock ? 1 : 0) - (a.inStock ? 1 : 0));
     } else if (sortBy === 'Paling Dicari') {
       const priority = (p: Product) => {
         const badge = p.badges[0]?.text;
         if (badge === 'BEST SELLER') return 3;
         if (badge === 'RESTOCK LAGI' || badge === 'TINGGAL DIKIT') return 2;
-        if (badge === 'DROP BARU') return 1;
         return 0;
       };
       list.sort((a, b) => priority(b) - priority(a));
@@ -345,10 +340,16 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               </h3>
               <span className="font-price-md text-price-md text-primary shrink-0">{product.priceFormatted}</span>
             </div>
-            <p className="font-body-sm text-body-sm text-text-muted">{product.subtitle}</p>
+            {product.subtitle && (
+              <p className="font-body-sm text-body-sm text-text-muted">{product.subtitle}</p>
+            )}
             <div className="flex items-center gap-1.5 mt-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-status-stock"></span>
-              <span className="font-body-sm text-[11px] text-text-muted">{product.fitNote}</span>
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${product.inStock ? 'bg-status-stock' : 'bg-error'}`}
+              ></span>
+              <span className="font-body-sm text-[11px] text-text-muted">
+                {product.fitNote || product.fabricType}
+              </span>
             </div>
           </div>
 

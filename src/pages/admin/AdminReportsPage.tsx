@@ -7,10 +7,8 @@ import {
   AdminOrderRow,
   ProductVariantRow,
   PromoRow,
-  SubscriberRow,
   fetchAllOrdersAdmin,
   fetchPromosAdmin,
-  fetchSubscribersAdmin,
   fetchVariantsAdmin,
   formatRupiah,
 } from '../../services/supabaseService';
@@ -56,7 +54,6 @@ export const AdminReportsPage: React.FC = () => {
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
   const [variants, setVariants] = useState<ProductVariantRow[]>([]);
   const [promos, setPromos] = useState<PromoRow[]>([]);
-  const [subscribers, setSubscribers] = useState<SubscriberRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [preset, setPreset] = useState<PeriodPreset>('30d');
@@ -80,16 +77,14 @@ export const AdminReportsPage: React.FC = () => {
 
   const loadReportData = useCallback(async () => {
     setLoading(true);
-    const [ordData, varData, promoData, subData] = await Promise.all([
+    const [ordData, varData, promoData] = await Promise.all([
       fetchAllOrdersAdmin(),
       fetchVariantsAdmin(),
       fetchPromosAdmin(),
-      fetchSubscribersAdmin(),
     ]);
     setOrders(ordData);
     setVariants(varData);
     setPromos(promoData);
-    setSubscribers(subData);
     setLoading(false);
   }, []);
 
@@ -440,7 +435,6 @@ export const AdminReportsPage: React.FC = () => {
         .join('; '),
       slowMovingCount: analytics.slowMovingProducts.length,
       lowStockVariantsCount: analytics.lowStockVariantsCount,
-      subscribersCount: subscribers.length,
     });
     setGeneratingAi(false);
 
@@ -1043,7 +1037,6 @@ export const AdminReportsPage: React.FC = () => {
 
           <div className="pt-3 border-t border-border-ecru text-[11px] text-text-muted flex flex-wrap justify-between gap-2">
             <span>Promo aktif: {analytics.activePromosCount} kode</span>
-            <span>VIP Subscribers: {subscribers.length}</span>
             <span>Varian stok kritis: {analytics.lowStockVariantsCount}</span>
           </div>
         </div>

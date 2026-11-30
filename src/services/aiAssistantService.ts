@@ -339,7 +339,6 @@ export interface AdminBusinessInsightInput {
   topProductsSummary: string;
   slowMovingCount: number;
   lowStockVariantsCount: number;
-  subscribersCount: number;
 }
 
 export async function generateAdminBusinessInsight(

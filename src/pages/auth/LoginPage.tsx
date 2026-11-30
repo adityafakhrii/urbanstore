@@ -56,9 +56,9 @@ export const LoginPage: React.FC = () => {
         <span className="font-label-uppercase text-[10px] uppercase tracking-widest text-secondary block">
           URBANSTORE MEMBER &amp; ATELIER ACCESS
         </span>
-        <h1 className="font-headline-sm text-2xl text-primary">Masuk atau Daftar Akun</h1>
+        <h1 className="font-headline-sm text-2xl text-primary">Masuk dengan Google</h1>
         <p className="font-body-sm text-xs text-text-muted leading-relaxed">
-          Cukup satu langkah untuk masuk ke akun atau otomatis mendaftar sebagai member baru UrbanStore.
+          Masuk atau daftar otomatis menggunakan akun Google kamu.
         </p>
       </div>
 
@@ -86,20 +86,6 @@ export const LoginPage: React.FC = () => {
             {submitting ? 'Menghubungkan ke Google...' : 'Lanjutkan dengan Google'}
           </span>
         </Button>
-      </div>
-
-      <div className="pt-5 border-t border-border-ecru space-y-2 text-left">
-        <p className="font-label-uppercase text-[10px] uppercase tracking-widest text-secondary">
-          Sistem Role Otomatis
-        </p>
-        <ul className="font-body-sm text-xs text-text-muted space-y-1.5 list-disc pl-4">
-          <li>
-            <strong>Customer:</strong> Akun Google baru otomatis aktif sebagai Member untuk sinkronisasi keranjang, wishlist, dan riwayat pesanan.
-          </li>
-          <li>
-            <strong>Admin Atelier:</strong> Email Google yang terdaftar sebagai <code>admin</code> akan langsung diarahkan ke Admin Console.
-          </li>
-        </ul>
       </div>
     </div>
   );

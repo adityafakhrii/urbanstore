@@ -268,34 +268,30 @@ export const AccountSettingsPanel: React.FC<AccountSettingsPanelProps> = ({ vari
       </form>
 
       {/* Locked Security / Password Policy Card */}
-      <section className="bg-surface-card border border-border-ecru rounded-2xl p-6 sm:p-7 space-y-4">
+      <section className="bg-surface-card border border-border-ecru rounded-2xl p-6 sm:p-7 space-y-3">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
             <span className="font-label-uppercase text-[10px] uppercase tracking-widest text-secondary block">
-              KEAMANAN &amp; KATA SANDI
+              KEAMANAN AKUN
             </span>
             <h3 className="font-headline-sm text-lg text-primary">
               Autentikasi Dikelola oleh Google
             </h3>
+            <p className="font-body-sm text-xs text-text-muted">
+              Kata sandi dan keamanan login diatur langsung melalui akun Google kamu.
+            </p>
           </div>
           <span className="w-10 h-10 rounded-full bg-surface-sand flex items-center justify-center shrink-0 text-secondary">
             <span className="material-symbols-outlined text-[20px]">lock</span>
           </span>
         </div>
 
-        <AlertBanner variant="info" title="Pengubahan Password Dinonaktifkan">
-          Akun UrbanStore kamu masuk menggunakan <strong>Google OAuth</strong>. Kamu tidak perlu dan
-          tidak dapat membuat atau mengganti kata sandi di halaman ini karena keamanan kata sandi,
-          verifikasi 2 langkah (2FA), dan pemulihan akun sepenuhnya ditangani oleh Google.
-        </AlertBanner>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-text-muted">
-          <span>Ingin mengubah kata sandi atau keamanan verifikasi Google kamu?</span>
+        <div>
           <a
             href="https://myaccount.google.com/security"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-4 hover:opacity-80"
+            className="inline-flex items-center gap-1 text-xs font-medium text-primary underline underline-offset-4 hover:opacity-80"
           >
             <span>Buka Keamanan Akun Google</span>
             <span className="material-symbols-outlined text-[14px]">open_in_new</span>

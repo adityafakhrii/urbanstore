@@ -14,7 +14,7 @@ interface HomeViewProps {
   onOpenSizeGuide: () => void;
 }
 
-type BestsellerTab = 'Semua' | 'Outerwear' | 'Celana' | 'Dress' | 'Tas' | 'Sepatu';
+const DEFAULT_BESTSELLER_TABS = ['Semua', 'Outerwear', 'Celana', 'Dress', 'Tas', 'Sepatu'];
 
 export const HomeView: React.FC<HomeViewProps> = ({
   products,
@@ -25,8 +25,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
   wishlistIds,
   onOpenSizeGuide,
 }) => {
-  const [bestsellerFilter, setBestsellerFilter] = useState<BestsellerTab>('Semua');
+  const [bestsellerFilter, setBestsellerFilter] = useState<string>('Semua');
   const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({});
+
+  const bestsellerTabs = React.useMemo(() => {
+    const set = new Set<string>(DEFAULT_BESTSELLER_TABS);
+    products.forEach((p) => {
+      if (p.bestsellerTab) set.add(p.bestsellerTab);
+    });
+    return Array.from(set);
+  }, [products]);
 
   const categoryPortals = CATEGORY_PORTAL_META.map((portal) => ({
     ...portal,
@@ -183,9 +191,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     aria-label={`Lihat detail ${featuredProduct.name}`}
                   >
                     {/* Label Badge */}
-                    <div className="absolute top-4 left-4 z-10 bg-primary text-on-primary font-label-uppercase text-[10px] tracking-widest px-3 py-1 rounded-full">
-                      {featuredProduct.badges[0]?.text || 'DROP EKSKLUSIF'}
-                    </div>
+                    {featuredProduct.badges[0]?.text && (
+                      <div className="absolute top-4 left-4 z-10 bg-primary text-on-primary font-label-uppercase text-[10px] tracking-widest px-3 py-1 rounded-full">
+                        {featuredProduct.badges[0].text}
+                      </div>
+                    )}
                     <img
                       className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-700"
                       alt={featuredProduct.alt}
@@ -219,7 +229,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <h3 className="font-headline-sm text-headline-sm text-primary mb-1 group-hover:text-secondary transition-colors">
                       {featuredProduct.name}
                     </h3>
-                    <p className="font-body-md text-body-md text-text-muted">{featuredProduct.subtitle}</p>
+                    {featuredProduct.subtitle && (
+                      <p className="font-body-md text-body-md text-text-muted">{featuredProduct.subtitle}</p>
+                    )}
                   </Link>
                   <div className="flex items-center justify-between pt-6 border-t border-border-ecru mt-4">
                     <span className="font-price-lg text-price-lg text-primary">{featuredProduct.priceFormatted}</span>
@@ -273,7 +285,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         <h4 className="font-body-md text-body-md font-medium text-primary group-hover:text-secondary transition-colors">
                           {prod.name}
                         </h4>
-                        <p className="font-body-sm text-body-sm text-text-muted">{prod.subtitle}</p>
+                        {prod.subtitle && (
+                          <p className="font-body-sm text-body-sm text-text-muted">{prod.subtitle}</p>
+                        )}
                       </div>
                       <div className="flex items-center justify-between mt-3 pt-3 border-t border-border-ecru">
                         <span className="font-price-md text-price-md text-primary">{prod.priceFormatted}</span>
@@ -345,7 +359,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
             {/* Filter Pill Chips */}
             <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-              {(['Semua', 'Outerwear', 'Celana', 'Dress', 'Tas', 'Sepatu'] as const).map((tab) => (
+              {bestsellerTabs.map((tab) => (
                 <button
                   key={tab}
                   type="button"
@@ -436,11 +450,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           ))}
                         </div>
                       </div>
-                      <Link to={`/product/${product.id}`} className="block">
+                      <Link to={`/product/${product.id}`} className="block mb-4">
                         <h3 className="font-body-md text-body-md font-medium text-primary line-clamp-1 hover:text-secondary transition-colors">
                           {product.name}
                         </h3>
-                        <p className="font-body-sm text-body-sm text-text-muted mb-4">{product.subtitle}</p>
+                        {product.subtitle && (
+                          <p className="font-body-sm text-body-sm text-text-muted">{product.subtitle}</p>
+                        )}
                       </Link>
 
                       {/* Quick Size Selector Chips */}

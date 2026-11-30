@@ -6,10 +6,8 @@ import {
   AdminOrderRow,
   ProductVariantRow,
   PromoRow,
-  SubscriberRow,
   fetchAllOrdersAdmin,
   fetchPromosAdmin,
-  fetchSubscribersAdmin,
   fetchVariantsAdmin,
   formatRupiah,
 } from '../../services/supabaseService';
@@ -25,21 +23,18 @@ export const AdminDashboardPage: React.FC = () => {
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
   const [variants, setVariants] = useState<ProductVariantRow[]>([]);
   const [promos, setPromos] = useState<PromoRow[]>([]);
-  const [subscribers, setSubscribers] = useState<SubscriberRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
-    const [ordData, varData, promoData, subData] = await Promise.all([
+    const [ordData, varData, promoData] = await Promise.all([
       fetchAllOrdersAdmin(),
       fetchVariantsAdmin(),
       fetchPromosAdmin(),
-      fetchSubscribersAdmin(),
     ]);
     setOrders(ordData);
     setVariants(varData);
     setPromos(promoData);
-    setSubscribers(subData);
     setLoading(false);
   }, []);
 
@@ -285,18 +280,21 @@ export const AdminDashboardPage: React.FC = () => {
           </p>
         </Link>
 
-        <div className="p-5 sm:p-6 bg-surface-card border border-border-ecru rounded-2xl space-y-1">
+        <Link
+          to="/admin/promos"
+          className="p-5 sm:p-6 bg-surface-card border border-border-ecru rounded-2xl space-y-1 hover:border-primary transition-colors"
+        >
           <span className="font-label-uppercase text-[10px] uppercase tracking-wider text-text-muted block">
-            Promo &amp; VIP List
+            Promo Aktif
           </span>
           <p className="font-headline-sm text-2xl text-primary tabular-nums">
-            {loading ? '...' : subscribers.length}{' '}
-            <span className="text-sm font-normal text-text-muted">Subscribers</span>
+            {loading ? '...' : metrics.activePromosCount}{' '}
+            <span className="text-sm font-normal text-text-muted">Kode Promo</span>
           </p>
           <p className="text-[11px] text-text-muted">
-            {metrics.activePromosCount} kode promo aktif
+            {promos.length} total promo terdaftar
           </p>
-        </div>
+        </Link>
       </section>
 
       {/* Block C: Sales Trend 7 Days + Quick Actions / Top Products (7/5) */}

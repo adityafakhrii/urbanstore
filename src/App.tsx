@@ -53,9 +53,6 @@ const AdminProductFormPage = lazy(() =>
 const AdminPromosPage = lazy(() =>
   import('./pages/admin/AdminPromosPage').then((m) => ({ default: m.AdminPromosPage }))
 );
-const AdminSubscribersPage = lazy(() =>
-  import('./pages/admin/AdminSubscribersPage').then((m) => ({ default: m.AdminSubscribersPage }))
-);
 const AdminAccountPage = lazy(() =>
   import('./pages/admin/AdminAccountPage').then((m) => ({ default: m.AdminAccountPage }))
 );
@@ -126,7 +123,6 @@ export function App() {
               <Route path="products/new" element={<AdminProductFormPage />} />
               <Route path="products/:productId/edit" element={<AdminProductFormPage />} />
               <Route path="promos" element={<AdminPromosPage />} />
-              <Route path="subscribers" element={<AdminSubscribersPage />} />
               <Route path="account" element={<AdminAccountPage />} />
             </Route>
           </Route>

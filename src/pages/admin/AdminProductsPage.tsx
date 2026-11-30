@@ -7,18 +7,14 @@ import {
   deleteProductAdmin,
   fetchVariantsAdmin,
   formatRupiah,
-  updateProductPriceStockAdmin,
   updateVariantStockAdmin,
 } from '../../services/supabaseService';
-import { Button, ConfirmDialog, CurrencyInputField, getButtonClassName } from '../../components/ui';
+import { Button, ConfirmDialog, StatusBadge, getButtonClassName } from '../../components/ui';
 
 export const AdminProductsPage: React.FC = () => {
   const { products, loadCatalog, showToast } = useStore();
   const [variants, setVariants] = useState<ProductVariantRow[]>([]);
   const [loadingVariants, setLoadingVariants] = useState(true);
-  const [productPriceEdits, setProductPriceEdits] = useState<
-    Record<string, { price: number; inStock: boolean }>
-  >({});
   const [variantStockEdits, setVariantStockEdits] = useState<Record<string, number>>({});
   const [pendingDeleteProduct, setPendingDeleteProduct] = useState<Product | null>(null);
   const [deletingProduct, setDeletingProduct] = useState(false);
@@ -33,33 +29,12 @@ export const AdminProductsPage: React.FC = () => {
       vEdits[v.id] = v.stock_qty;
     });
     setVariantStockEdits(vEdits);
-
-    const pEdits: Record<string, { price: number; inStock: boolean }> = {};
-    products.forEach((p) => {
-      pEdits[p.id] = { price: p.price, inStock: p.inStock };
-    });
-    setProductPriceEdits(pEdits);
     setLoadingVariants(false);
-  }, [products]);
+  }, []);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
-
-  const handleSavePriceStock = async (productId: string) => {
-    const edit = productPriceEdits[productId];
-    if (!edit) return;
-    const res = await updateProductPriceStockAdmin(productId, {
-      price: Number(edit.price) || 0,
-      in_stock: edit.inStock,
-    });
-    if (res.error) {
-      showToast(`Gagal update produk: ${res.error}`);
-      return;
-    }
-    await loadCatalog();
-    showToast('Harga & status produk berhasil disimpan ke Supabase!');
-  };
 
   const handleConfirmDeleteProduct = async () => {
     if (!pendingDeleteProduct) return;
@@ -130,9 +105,7 @@ export const AdminProductsPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                products.map((p) => {
-                  const edit = productPriceEdits[p.id] || { price: p.price, inStock: p.inStock };
-                  return (
+                products.map((p) => (
                     <tr key={p.id}>
                       <td className="p-4 font-mono text-text-muted">{p.sku}</td>
                       <td className="p-4">
@@ -144,46 +117,28 @@ export const AdminProductsPage: React.FC = () => {
                           />
                           <div>
                             <p className="font-medium text-primary">{p.name}</p>
-                            <p className="text-[11px] text-text-muted">{formatRupiah(p.price)}</p>
+                            <p className="text-[11px] text-text-muted">
+                              {p.sizes.length > 0 ? p.sizes.join(', ') : '-'}
+                            </p>
                           </div>
                         </div>
                       </td>
                       <td className="p-4 uppercase text-text-muted">{p.category}</td>
-                      <td className="p-4">
-                        <CurrencyInputField
-                          size="sm"
-                          containerClassName="w-40"
-                          value={edit.price}
-                          onValueChange={(nextPrice) =>
-                            setProductPriceEdits((prev) => ({
-                              ...prev,
-                              [p.id]: { ...edit, price: nextPrice },
-                            }))
-                          }
-                        />
+                      <td className="p-4 font-medium text-primary tabular-nums">
+                        {formatRupiah(p.price)}
                       </td>
                       <td className="p-4">
-                        <input
-                          type="checkbox"
-                          checked={edit.inStock}
-                          onChange={(e) =>
-                            setProductPriceEdits((prev) => ({
-                              ...prev,
-                              [p.id]: { ...edit, inStock: e.target.checked },
-                            }))
+                        <StatusBadge
+                          label={p.inStock ? 'Ready Stock' : 'Stok Habis'}
+                          className={
+                            p.inStock
+                              ? 'bg-[#EAF4ED] text-status-stock'
+                              : 'bg-error-container text-error'
                           }
-                          className="w-4 h-4 accent-primary rounded cursor-pointer"
                         />
                       </td>
                       <td className="p-4">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            onClick={() => void handleSavePriceStock(p.id)}
-                          >
-                            Update
-                          </Button>
                           <Link
                             to={`/admin/products/${p.id}/edit`}
                             className={getButtonClassName({ variant: 'outline', size: 'sm' })}
@@ -200,8 +155,7 @@ export const AdminProductsPage: React.FC = () => {
                         </div>
                       </td>
                     </tr>
-                  );
-                })
+                ))
               )}
             </tbody>
           </table>

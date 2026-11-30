@@ -167,13 +167,6 @@ export interface PromoRow {
   is_active: boolean;
 }
 
-export interface SubscriberRow {
-  id: string;
-  email: string;
-  source: string;
-  subscribed_at: string;
-}
-
 interface DbProductRow {
   id: string;
   sku: string;
@@ -693,15 +686,6 @@ export async function fetchOrderByNumberFromDb(orderNumber: string): Promise<Ord
   return mapDbOrderToOrderRecord(rows[0] as Record<string, unknown>);
 }
 
-export async function subscribeNewsletterInDb(email: string): Promise<{ ok: boolean; error?: string }> {
-  if (!supabase) return { ok: true };
-  const { error } = await supabase
-    .from('newsletter_subscribers')
-    .upsert({ email: email.trim().toLowerCase(), source: 'footer' }, { onConflict: 'email' });
-  if (error) return { ok: false, error: error.message };
-  return { ok: true };
-}
-
 // ============================================================================
 // ADMIN QUERIES & MUTATIONS (Protected by Supabase RLS is_admin())
 // ============================================================================
@@ -783,6 +767,11 @@ export async function updateVariantStockAdmin(
   return error ? { error: error.message } : {};
 }
 
+export interface SizeStockInput {
+  size: string;
+  stock: number;
+}
+
 export interface CreateProductInput {
   id: string;
   sku: string;
@@ -799,6 +788,7 @@ export interface CreateProductInput {
   fabricType: Product['fabricType'];
   colors: Product['colors'];
   sizes: string[];
+  sizeStocks?: SizeStockInput[];
   defaultSize: string;
   inStock: boolean;
   stockLabel: string;
@@ -874,6 +864,19 @@ export async function uploadPaymentProofImage(rawFile: File) {
   );
 }
 
+function formatProductConstraintError(rawMsg: string): string {
+  if (
+    rawMsg.includes('products_category_check') ||
+    rawMsg.includes('products_subcategory_check') ||
+    rawMsg.includes('products_bestseller_tab_check') ||
+    rawMsg.includes('products_fabric_type_check') ||
+    rawMsg.includes('products_fit_scale_check')
+  ) {
+    return 'Opsi kategori/bahan/fit baru ditolak constraint database. Jalankan SQL 010_flexible_product_attributes.sql di Supabase SQL Editor.';
+  }
+  return rawMsg;
+}
+
 export async function createProductAdmin(
   input: CreateProductInput
 ): Promise<{ error?: string }> {
@@ -882,6 +885,18 @@ export async function createProductAdmin(
   const badges = input.badgeText?.trim()
     ? [{ text: input.badgeText.trim().toUpperCase(), variant: 'primary' as const }]
     : [];
+
+  const sizeStockMap = new Map<string, number>();
+  if (input.sizeStocks && input.sizeStocks.length > 0) {
+    input.sizeStocks.forEach((row) => {
+      const sz = row.size.trim();
+      if (sz) sizeStockMap.set(sz, Math.max(0, Number(row.stock) || 0));
+    });
+  }
+  const disabledSizes = input.sizes.filter((sz) => {
+    const qty = sizeStockMap.has(sz) ? sizeStockMap.get(sz)! : input.initialStock;
+    return qty <= 0;
+  });
 
   const { error: prodErr } = await supabase.from('products').insert({
     id: input.id,
@@ -901,7 +916,7 @@ export async function createProductAdmin(
     colors: input.colors,
     sizes: input.sizes,
     default_size: input.defaultSize,
-    disabled_sizes: [],
+    disabled_sizes: disabledSizes,
     in_stock: input.inStock,
     stock_label: input.stockLabel,
     description: input.description,
@@ -913,17 +928,20 @@ export async function createProductAdmin(
     sort_order: 0,
   });
 
-  if (prodErr) return { error: prodErr.message };
+  if (prodErr) return { error: formatProductConstraintError(prodErr.message) };
 
   const variantRows = input.colors.flatMap((c) =>
-    input.sizes.map((sz) => ({
-      product_id: input.id,
-      color_name: c.name,
-      color_hex: c.hex,
-      size: sz,
-      stock_qty: Math.max(0, input.initialStock),
-      is_available: input.initialStock > 0,
-    }))
+    input.sizes.map((sz) => {
+      const qty = sizeStockMap.has(sz) ? sizeStockMap.get(sz)! : Math.max(0, input.initialStock);
+      return {
+        product_id: input.id,
+        color_name: c.name,
+        color_hex: c.hex,
+        size: sz,
+        stock_qty: qty,
+        is_available: qty > 0,
+      };
+    })
   );
 
   if (variantRows.length > 0) {
@@ -944,6 +962,18 @@ export async function updateProductAdmin(
     ? [{ text: input.badgeText.trim().toUpperCase(), variant: 'primary' as const }]
     : [];
 
+  const sizeStockMap = new Map<string, number>();
+  if (input.sizeStocks && input.sizeStocks.length > 0) {
+    input.sizeStocks.forEach((row) => {
+      const sz = row.size.trim();
+      if (sz) sizeStockMap.set(sz, Math.max(0, Number(row.stock) || 0));
+    });
+  }
+  const disabledSizes = input.sizes.filter((sz) => {
+    const qty = sizeStockMap.has(sz) ? sizeStockMap.get(sz)! : input.initialStock;
+    return qty <= 0;
+  });
+
   const { error: prodErr } = await supabase
     .from('products')
     .update({
@@ -963,6 +993,7 @@ export async function updateProductAdmin(
       colors: input.colors,
       sizes: input.sizes,
       default_size: input.defaultSize,
+      disabled_sizes: disabledSizes,
       in_stock: input.inStock,
       stock_label: input.stockLabel,
       description: input.description,
@@ -973,24 +1004,43 @@ export async function updateProductAdmin(
     })
     .eq('id', productId);
 
-  if (prodErr) return { error: prodErr.message };
+  if (prodErr) return { error: formatProductConstraintError(prodErr.message) };
 
-  // Add any newly introduced color/size combinations without overwriting existing stock
+  const activeColorName = input.colors[0]?.name || 'Default';
   const variantRows = input.colors.flatMap((c) =>
-    input.sizes.map((sz) => ({
-      product_id: productId,
-      color_name: c.name,
-      color_hex: c.hex,
-      size: sz,
-      stock_qty: Math.max(0, input.initialStock),
-      is_available: input.initialStock > 0,
-    }))
+    input.sizes.map((sz) => {
+      const qty = sizeStockMap.has(sz) ? sizeStockMap.get(sz)! : Math.max(0, input.initialStock);
+      return {
+        product_id: productId,
+        color_name: c.name,
+        color_hex: c.hex,
+        size: sz,
+        stock_qty: qty,
+        is_available: qty > 0,
+      };
+    })
   );
 
+  // Remove stale variants that are no longer in sizes/color list, then upsert current per-size stock
+  const { data: existingVariants } = await supabase
+    .from('product_variants')
+    .select('id, color_name, size')
+    .eq('product_id', productId);
+
+  if (existingVariants && existingVariants.length > 0) {
+    const staleIds = existingVariants
+      .filter((v) => v.color_name !== activeColorName || !input.sizes.includes(v.size))
+      .map((v) => v.id);
+    if (staleIds.length > 0) {
+      await supabase.from('product_variants').delete().in('id', staleIds);
+    }
+  }
+
   if (variantRows.length > 0) {
-    await supabase
+    const { error: varErr } = await supabase
       .from('product_variants')
-      .upsert(variantRows, { onConflict: 'product_id,color_name,size', ignoreDuplicates: true });
+      .upsert(variantRows, { onConflict: 'product_id,color_name,size' });
+    if (varErr) return { error: varErr.message };
   }
 
   return {};
@@ -1039,14 +1089,4 @@ export async function togglePromoAdmin(code: string, isActive: boolean): Promise
   if (!supabase) return { error: 'Supabase belum aktif.' };
   const { error } = await supabase.from('promos').update({ is_active: isActive }).eq('code', code);
   return error ? { error: error.message } : {};
-}
-
-export async function fetchSubscribersAdmin(): Promise<SubscriberRow[]> {
-  if (!supabase) return [];
-  const { data, error } = await supabase
-    .from('newsletter_subscribers')
-    .select('*')
-    .order('subscribed_at', { ascending: false });
-  if (error || !data) return [];
-  return data as SubscriberRow[];
 }

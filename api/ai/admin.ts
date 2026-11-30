@@ -172,7 +172,7 @@ ATURAN WAJIB:
    HAL YANG PERLU DITINGKATKAN
    - 2 poin spesifik menyoroti area yang lemah atau perlu perbaikan (mis. order pending/kedaluwarsa, produk slow-moving, ketergantungan pada 1 kategori, atau stok varian kritis).
    REKOMENDASI STRATEGI PENJUALAN KE DEPAN
-   - 3 poin rencana aksi praktis untuk minggu/bulan depan (mis. skema bundling produk slow-moving + best seller, kode promo bersyarat, follow-up WA untuk order tertunda, atau kampanye VIP subscriber).
+   - 3 poin rencana aksi praktis untuk minggu/bulan depan (mis. skema bundling produk slow-moving + best seller, kode promo bersyarat, atau follow-up WA untuk order tertunda).
 3. FORMAT BERSIH: DILARANG menggunakan tanda bintang (* atau **), pagar (#), underscore (_), atau backtick (\`). Gunakan huruf kapital hanya untuk judul 3 bagian di atas dan tanda strip (-) atau angka (1., 2., 3.) yang rapi.`;
 
     const prompt = [
@@ -186,7 +186,7 @@ ATURAN WAJIB:
       `- Wilayah Pembeli Teratas: ${clampString(input.topRegionSummary, 300) || 'Belum ada'}`,
       `- Produk Terlaris: ${clampString(input.topProductsSummary, 300) || 'Belum ada'}`,
       `- Produk Aktif Belum Terjual (Slow-Moving): ${safeNum(input.slowMovingCount)} produk`,
-      `- Varian Stok Kritis (<= 3 pcs): ${safeNum(input.lowStockVariantsCount)} varian | VIP Subscribers: ${safeNum(input.subscribersCount)}`,
+      `- Varian Stok Kritis (<= 3 pcs): ${safeNum(input.lowStockVariantsCount)} varian`,
     ].join('\n');
 
     const result = await callGeminiWithFallback({

@@ -10,22 +10,15 @@ export interface Product {
   price: number;
   priceFormatted: string;
   subtitle: string;
-  category: 'women' | 'men' | 'bags' | 'shoes' | 'accessories';
-  subcategory:
-    | 'Dress & Setelan'
-    | 'Outerwear Atelier'
-    | 'Celana Tailored'
-    | 'Knitwear'
-    | 'Tas Kurasi'
-    | 'Sepatu'
-    | 'Aksesori';
-  bestsellerTab?: 'Outerwear' | 'Celana' | 'Dress' | 'Sepatu' | 'Tas';
+  category: string;
+  subcategory: string;
+  bestsellerTab?: string;
   image: string;
   gallery: string[];
   alt: string;
   badges: { text: string; variant: 'primary' | 'secondary' | 'surface' }[];
   fitNote: string;
-  fabricType: 'Linen Organik' | 'Sutra Mulberry' | 'Kasmir Murni' | 'Kulit Calfskin' | 'Cotton Twill';
+  fabricType: string;
   colors: ColorVariant[];
   sizes: string[];
   defaultSize: string;
@@ -36,10 +29,10 @@ export interface Product {
   fabricDetails: string[];
   careInstructions: string[];
   modelInfo: string;
-  fitScale: 'Slim Fit' | 'Pas Banget' | 'Relaxed';
+  fitScale: string;
 }
 
-export const PRODUCT_CATEGORIES: { value: Product['category']; label: string }[] = [
+export const PRODUCT_CATEGORIES: { value: string; label: string }[] = [
   { value: 'women', label: 'Wanita' },
   { value: 'men', label: 'Pria' },
   { value: 'bags', label: 'Tas' },
@@ -47,7 +40,7 @@ export const PRODUCT_CATEGORIES: { value: Product['category']; label: string }[]
   { value: 'accessories', label: 'Aksesori' },
 ];
 
-export const PRODUCT_SUBCATEGORIES: Product['subcategory'][] = [
+export const PRODUCT_SUBCATEGORIES: string[] = [
   'Dress & Setelan',
   'Outerwear Atelier',
   'Celana Tailored',
@@ -57,7 +50,7 @@ export const PRODUCT_SUBCATEGORIES: Product['subcategory'][] = [
   'Aksesori',
 ];
 
-export const PRODUCT_FABRICS: Product['fabricType'][] = [
+export const PRODUCT_FABRICS: string[] = [
   'Linen Organik',
   'Sutra Mulberry',
   'Kasmir Murni',
@@ -65,9 +58,9 @@ export const PRODUCT_FABRICS: Product['fabricType'][] = [
   'Cotton Twill',
 ];
 
-export const PRODUCT_FIT_SCALES: Product['fitScale'][] = ['Slim Fit', 'Pas Banget', 'Relaxed'];
+export const PRODUCT_FIT_SCALES: string[] = ['Slim Fit', 'Pas Banget', 'Relaxed'];
 
-export const PRODUCT_BESTSELLER_TABS: NonNullable<Product['bestsellerTab']>[] = [
+export const PRODUCT_BESTSELLER_TABS: string[] = [
   'Outerwear',
   'Celana',
   'Dress',
