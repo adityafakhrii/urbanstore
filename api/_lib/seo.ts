@@ -29,6 +29,13 @@ export const STATIC_ROUTE_SEO: Record<string, StaticRouteSeo> = {
     image: BRAND_SEO.ogImagePath,
     imageAlt: BRAND_SEO.ogImageAlt,
   },
+  '/koleksi': {
+    title: 'Semua Koleksi Kurasi — UrbanStore Indonesia',
+    description:
+      'Jelajahi seluruh koleksi kurasi pria, wanita, tas kulit, dan sepatu pilihan UrbanStore Indonesia. Gratis ongkir min. Rp 500.000.',
+    image: BRAND_SEO.ogImagePath,
+    imageAlt: 'Koleksi Kurasi UrbanStore Indonesia',
+  },
   '/women': {
     title: 'Koleksi Wanita Quiet Luxury — UrbanStore Indonesia',
     description:

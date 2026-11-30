@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { BRAND_ASSETS, Product } from '../data/products';
+import { BRAND_ASSETS, PRODUCT_CATEGORIES, Product } from '../data/products';
 import { ActivePage } from './Header';
 import { handleImageError, useModalEffects } from '../utils/storage';
 import { CustomSelect } from './ui';
@@ -64,6 +64,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
   // Base products per navigation category (no cross-category padding)
   const baseCatalogProducts = useMemo(() => {
+    if (activePage === 'all' || activePage === 'curated-drops') {
+      return products;
+    }
     if (activePage === 'men') {
       return products.filter((p) => p.category === 'men' || p.category === 'accessories');
     }
@@ -73,16 +76,23 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     if (activePage === 'shoes') {
       return products.filter((p) => p.category === 'shoes');
     }
-    if (activePage === 'curated-drops') {
-      return products;
+    if (activePage === 'women') {
+      return products.filter((p) => p.category === 'women');
     }
-    return products.filter((p) => p.category === 'women');
+    return products.filter((p) => p.category.toLowerCase() === activePage.toLowerCase());
   }, [activePage, products]);
 
   // Header metadata based on active navigation tab
   const collectionMeta = useMemo(() => {
     const countLabel = `${baseCatalogProducts.length} Produk`;
     switch (activePage) {
+      case 'all':
+        return {
+          breadcrumbCategory: 'Koleksi',
+          title: 'Semua Koleksi',
+          description: 'Seluruh outfit, tas, dan sepatu kurasi dari UrbanStore Atelier.',
+          totalText: countLabel,
+        };
       case 'men':
         return {
           breadcrumbCategory: 'Pria',
@@ -111,13 +121,24 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           description: 'Rilisan kapsul terbatas pria & wanita dari UrbanStore Atelier.',
           totalText: countLabel,
         };
-      default:
+      case 'women':
         return {
           breadcrumbCategory: 'Wanita',
           title: 'Koleksi Wanita',
           description: 'Siluet timeless berbahan linen Eropa, sutra, dan kasmir.',
           totalText: countLabel,
         };
+      default: {
+        const label =
+          PRODUCT_CATEGORIES.find((c) => c.value.toLowerCase() === activePage.toLowerCase())?.label ||
+          activePage;
+        return {
+          breadcrumbCategory: label,
+          title: `Koleksi ${label}`,
+          description: `Pilihan kurasi kategori ${label} dari UrbanStore Atelier.`,
+          totalText: countLabel,
+        };
+      }
     }
   }, [activePage, baseCatalogProducts.length]);
 

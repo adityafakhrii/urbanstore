@@ -1,19 +1,26 @@
 import React from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CatalogView } from '../../components/CatalogView';
 import { ActivePage, activePageToPath } from '../../components/Header';
 import { useStore } from '../../context/StoreContext';
-import { Product } from '../../data/products';
+import { PRODUCT_CATEGORIES, Product } from '../../data/products';
 import { getSiteOrigin, usePageSeo } from '../../utils/seo';
 
 interface CatalogPageProps {
-  categoryPage: 'women' | 'men' | 'bags' | 'shoes' | 'curated-drops';
+  categoryPage?: string;
 }
 
 const CATALOG_SEO: Record<
-  CatalogPageProps['categoryPage'],
+  string,
   { label: string; title: string; description: string; imageAlt: string }
 > = {
+  all: {
+    label: 'Semua Koleksi',
+    title: 'Semua Koleksi Kurasi — UrbanStore Indonesia',
+    description:
+      'Jelajahi seluruh koleksi kurasi pria, wanita, tas kulit, dan sepatu pilihan UrbanStore Indonesia. Gratis ongkir min. Rp 500.000.',
+    imageAlt: 'Koleksi Kurasi UrbanStore Indonesia',
+  },
   women: {
     label: 'Wanita',
     title: 'Koleksi Wanita Quiet Luxury — UrbanStore Indonesia',
@@ -52,12 +59,27 @@ const CATALOG_SEO: Record<
 };
 
 export const CatalogPage: React.FC<CatalogPageProps> = ({ categoryPage }) => {
+  const { categorySlug } = useParams<{ categorySlug?: string }>();
+  const resolvedCategory = categorySlug ? decodeURIComponent(categorySlug) : categoryPage || 'all';
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchQuery = searchParams.get('q') || '';
-  const seoMeta = CATALOG_SEO[categoryPage];
+  const presetLabel =
+    PRODUCT_CATEGORIES.find((c) => c.value.toLowerCase() === resolvedCategory.toLowerCase())?.label ||
+    resolvedCategory;
+  const seoMeta = CATALOG_SEO[resolvedCategory] || {
+    label: presetLabel,
+    title: `Koleksi ${presetLabel} — UrbanStore Indonesia`,
+    description: `Jelajahi koleksi ${presetLabel} kurasi pilihan dari UrbanStore Indonesia.`,
+    imageAlt: `Koleksi ${presetLabel} UrbanStore Indonesia`,
+  };
   const origin = getSiteOrigin();
-  const path = `/${categoryPage}`;
+  const path =
+    resolvedCategory === 'all'
+      ? '/koleksi'
+      : categorySlug
+      ? `/koleksi/${encodeURIComponent(resolvedCategory)}`
+      : `/${resolvedCategory}`;
 
   usePageSeo({
     title: searchQuery ? `Cari "${searchQuery}" · ${seoMeta.label} — UrbanStore` : seoMeta.title,
@@ -105,7 +127,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ categoryPage }) => {
   return (
     <CatalogView
       products={products}
-      activePage={categoryPage}
+      activePage={resolvedCategory}
       onNavigate={handleNavigate}
       onSelectProduct={handleSelectProduct}
       onAddToBag={addToBag}

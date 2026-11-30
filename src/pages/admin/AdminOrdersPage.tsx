@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
 import { supabase } from '../../lib/supabase';
 import {
   AdminOrderRow,
+  OrderRecord,
   fetchAllOrdersAdmin,
   formatRupiah,
   updateOrderAdmin,
@@ -19,13 +20,13 @@ import {
   formatPaymentMethodLabel,
   getOrderStatusBadge,
 } from '../../utils/payment';
+import { exportOrderInvoicePdf } from '../../utils/invoicePdf';
 import {
   AlertBanner,
   Button,
   CustomSelect,
   InputField,
   StatusBadge,
-  getButtonClassName,
 } from '../../components/ui';
 
 type OrderFilterKey =
@@ -38,11 +39,11 @@ type OrderFilterKey =
 
 const ORDER_FILTER_TABS: { key: OrderFilterKey; label: string }[] = [
   { key: 'all', label: 'Semua' },
-  { key: 'pending', label: 'Menunggu Mayar' },
-  { key: 'needs_shipping', label: 'Lunas · Belum Resi' },
-  { key: 'completed', label: 'Lunas & Selesai' },
-  { key: 'waiting_verification', label: 'Legacy Verifikasi' },
-  { key: 'closed', label: 'Dibatalkan / Kedaluwarsa' },
+  { key: 'pending', label: 'Belum Bayar' },
+  { key: 'needs_shipping', label: 'Perlu Dikirim' },
+  { key: 'completed', label: 'Selesai / Lunas' },
+  { key: 'waiting_verification', label: 'Perlu Verifikasi' },
+  { key: 'closed', label: 'Batal / Kedaluwarsa' },
 ];
 
 interface OrderEditState {
@@ -64,6 +65,65 @@ function parseExpeditionState(raw?: string | null): {
   return { expeditionSelect: 'Lainnya', customExpedition: cleaned };
 }
 
+function formatCompactAddress(ord: AdminOrderRow): string {
+  if (ord.courier === 'free') return 'Ambil di Tempat';
+  return [
+    ord.address,
+    ord.district ? `Kec. ${ord.district}` : '',
+    ord.city,
+    ord.province,
+    ord.postal_code,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
+function toOrderRecordForPdf(ord: AdminOrderRow): OrderRecord {
+  const items = ord.order_items || [];
+  return {
+    dbId: ord.id,
+    id: ord.order_number,
+    createdAt: new Date(ord.created_at).toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }),
+    fullName: ord.full_name,
+    email: ord.email,
+    whatsapp: ord.whatsapp,
+    province: ord.province,
+    city: ord.city,
+    district: ord.district,
+    address: ord.address,
+    postalCode: ord.postal_code,
+    deliveryNotes: ord.delivery_notes,
+    courier: ord.courier,
+    paymentMethod: ord.payment_method,
+    paymentGateway: ord.payment_gateway === 'mayar' ? 'mayar' : 'manual',
+    subtotal: ord.subtotal,
+    discount: ord.discount,
+    shippingCost: ord.shipping_cost,
+    total: ord.total,
+    itemsCount: items.reduce((sum, i) => sum + i.quantity, 0),
+    status: ord.status,
+    trackingNumber: ord.tracking_number ?? undefined,
+    shippingExpedition: ord.shipping_expedition ?? undefined,
+    paymentExpiresAt: ord.payment_expires_at,
+    paidAt: ord.paid_at ?? undefined,
+    mayarPaymentMethod: ord.mayar_payment_method ?? undefined,
+    mayarVerifiedAt: ord.mayar_verified_at ?? undefined,
+    items: items.map((item) => ({
+      productName: item.product_name,
+      productSku: item.product_sku,
+      size: item.size,
+      color: item.color,
+      quantity: item.quantity,
+      unitPrice: item.unit_price,
+      lineTotal: item.line_total,
+    })),
+  };
+}
+
 export const AdminOrdersPage: React.FC = () => {
   const { showToast, loadCatalog } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -78,7 +138,6 @@ export const AdminOrdersPage: React.FC = () => {
   const [syncingOrderId, setSyncingOrderId] = useState<string | null>(null);
   const [orderEdits, setOrderEdits] = useState<Record<string, OrderEditState>>({});
   const [orderErrors, setOrderErrors] = useState<Record<string, string>>({});
-  const [zoomedProofUrl, setZoomedProofUrl] = useState<string | null>(null);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -110,11 +169,8 @@ export const AdminOrdersPage: React.FC = () => {
   const pendingCount = orders.filter(
     (o) => o.status === 'pending' || o.status === 'waiting_verification'
   ).length;
-  const mayarVerifiedCount = orders.filter(
-    (o) =>
-      Boolean(o.mayar_verified_at) ||
-      o.mayar_payment_status === 'paid' ||
-      ['paid', 'packed', 'shipped', 'delivered'].includes(o.status)
+  const paidCount = orders.filter((o) =>
+    ['paid', 'packed', 'shipped', 'delivered'].includes(o.status)
   ).length;
 
   const filterCounts = useMemo(
@@ -122,7 +178,10 @@ export const AdminOrdersPage: React.FC = () => {
       all: orders.length,
       waiting_verification: orders.filter((o) => o.status === 'waiting_verification').length,
       needs_shipping: orders.filter(
-        (o) => (o.status === 'paid' || o.status === 'packed') && !o.tracking_number
+        (o) =>
+          o.courier !== 'free' &&
+          (o.status === 'paid' || o.status === 'packed') &&
+          !o.tracking_number
       ).length,
       pending: orders.filter((o) => o.status === 'pending').length,
       completed: orders.filter((o) =>
@@ -139,7 +198,10 @@ export const AdminOrdersPage: React.FC = () => {
         return orders.filter((o) => o.status === 'waiting_verification');
       case 'needs_shipping':
         return orders.filter(
-          (o) => (o.status === 'paid' || o.status === 'packed') && !o.tracking_number
+          (o) =>
+            o.courier !== 'free' &&
+            (o.status === 'paid' || o.status === 'packed') &&
+            !o.tracking_number
         );
       case 'pending':
         return orders.filter((o) => o.status === 'pending');
@@ -186,22 +248,22 @@ export const AdminOrdersPage: React.FC = () => {
     setSyncingOrderId(null);
 
     if (!res.ok) {
-      const msg = res.error || 'Gagal menyinkronkan status Mayar.id.';
+      const msg = res.error || 'Gagal memeriksa status pembayaran.';
       setOrderErrors((prev) => ({ ...prev, [ord.id]: msg }));
       showToast(msg);
       return;
     }
 
     if (res.updated && res.status === 'paid') {
-      showToast(`Order #${ord.order_number} terverifikasi LUNAS oleh Mayar.id!`);
+      showToast(`Pesanan #${ord.order_number} sudah lunas!`);
       void loadCatalog();
     } else if (res.updated && res.status === 'expired') {
-      showToast(`Order #${ord.order_number} kedaluwarsa. Stok dikembalikan otomatis.`);
+      showToast(`Pesanan #${ord.order_number} kedaluwarsa. Stok dikembalikan.`);
       void loadCatalog();
     } else if (res.status === 'paid') {
-      showToast(`Order #${ord.order_number} sudah berstatus LUNAS.`);
+      showToast(`Pesanan #${ord.order_number} sudah berstatus Lunas.`);
     } else {
-      showToast(`Order #${ord.order_number} masih menunggu pembayaran di Mayar.id.`);
+      showToast(`Pesanan #${ord.order_number} masih menunggu pembayaran.`);
     }
 
     await loadOrders();
@@ -223,12 +285,12 @@ export const AdminOrdersPage: React.FC = () => {
     setSyncingAll(false);
 
     if (!res.ok) {
-      showToast(res.error || 'Gagal menyinkronkan pesanan pending dari Mayar.id.');
+      showToast(res.error || 'Gagal menyinkronkan status pembayaran.');
       return;
     }
 
     showToast(
-      `Sinkronisasi Mayar selesai: ${res.checkedCount ?? 0} dicek, ${res.paidUpdatedCount ?? 0} Lunas, ${res.expiredUpdatedCount ?? 0} Kedaluwarsa.`
+      `Sinkronisasi selesai: ${res.paidUpdatedCount ?? 0} lunas, ${res.expiredUpdatedCount ?? 0} kedaluwarsa.`
     );
     if ((res.paidUpdatedCount ?? 0) > 0 || (res.expiredUpdatedCount ?? 0) > 0) {
       void loadCatalog();
@@ -236,32 +298,30 @@ export const AdminOrdersPage: React.FC = () => {
     await loadOrders();
   };
 
-  const handleSaveOrder = async (orderId: string) => {
-    const edit = orderEdits[orderId];
+  const handleSaveOrder = async (ord: AdminOrderRow) => {
+    const edit = orderEdits[ord.id];
     if (!edit) return;
 
-    const expeditionName = resolveExpeditionName(edit);
-    const trackingNumber = edit.tracking.trim();
+    const expeditionName = ord.courier === 'free' ? '' : resolveExpeditionName(edit);
+    const trackingNumber = ord.courier === 'free' ? '' : edit.tracking.trim();
 
-    if (edit.status === 'shipped' && (!expeditionName || !trackingNumber)) {
-      const msg =
-        'Untuk mengubah status menjadi Dikirim, wajib mengisi Nama Ekspedisi dan Nomor Resi.';
-      setOrderErrors((prev) => ({ ...prev, [orderId]: msg }));
+    if (edit.status === 'shipped' && ord.courier !== 'free' && (!expeditionName || !trackingNumber)) {
+      const msg = 'Untuk status Dikirim, wajib isi Ekspedisi dan No. Resi.';
+      setOrderErrors((prev) => ({ ...prev, [ord.id]: msg }));
       showToast(msg);
       return;
     }
 
     setOrderErrors((prev) => {
       const next = { ...prev };
-      delete next[orderId];
+      delete next[ord.id];
       return next;
     });
 
-    const existing = orders.find((o) => o.id === orderId);
     const shouldSetPaidAt =
-      ['paid', 'packed', 'shipped', 'delivered'].includes(edit.status) && !existing?.paid_at;
+      ['paid', 'packed', 'shipped', 'delivered'].includes(edit.status) && !ord.paid_at;
 
-    const res = await updateOrderAdmin(orderId, {
+    const res = await updateOrderAdmin(ord.id, {
       status: edit.status,
       shipping_expedition: expeditionName || null,
       tracking_number: trackingNumber || null,
@@ -269,19 +329,16 @@ export const AdminOrdersPage: React.FC = () => {
     });
 
     if (res.error) {
-      setOrderErrors((prev) => ({ ...prev, [orderId]: res.error! }));
+      setOrderErrors((prev) => ({ ...prev, [ord.id]: res.error! }));
       showToast(`Gagal memperbarui pesanan: ${res.error}`);
       return;
     }
 
-    if (
-      (edit.status === 'cancelled' || edit.status === 'expired') &&
-      existing?.status !== edit.status
-    ) {
+    if ((edit.status === 'cancelled' || edit.status === 'expired') && ord.status !== edit.status) {
       void loadCatalog();
     }
 
-    showToast('Status pesanan & info pengiriman berhasil diperbarui!');
+    showToast('Pesanan diperbarui!');
     await loadOrders();
   };
 
@@ -296,53 +353,51 @@ export const AdminOrdersPage: React.FC = () => {
   }));
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border-ecru pb-6">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border-ecru pb-5">
         <div>
           <span className="font-label-uppercase text-[10px] uppercase tracking-widest text-secondary block mb-1">
-            VERIFIKASI OTOMATIS MAYAR.ID &amp; PENGIRIMAN
+            MANAJEMEN ORDER
           </span>
-          <h1 className="font-headline-sm text-2xl sm:text-3xl text-primary">Manajemen Pesanan</h1>
+          <h1 className="font-headline-sm text-2xl sm:text-3xl text-primary">Pesanan Masuk</h1>
         </div>
         <div className="flex flex-wrap gap-2.5">
           <Button
-            variant="primary"
+            variant="outline"
             size="sm"
             disabled={syncingAll}
             onClick={() => void handleSyncAllPendingMayar()}
           >
             <span className="material-symbols-outlined text-[15px]">sync</span>
-            {syncingAll ? 'Menyinkronkan Mayar...' : 'Sync Status Mayar'}
+            {syncingAll ? 'Mengecek...' : 'Cek Pembayaran Pending'}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => void loadOrders()}>
-            Refresh Orders
+          <Button variant="primary" size="sm" onClick={() => void loadOrders()}>
+            Refresh
           </Button>
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        <div className="p-5 bg-surface-card border border-border-ecru rounded-2xl">
+      {/* Ringkasan KPI */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-4 sm:p-5 bg-surface-card border border-border-ecru rounded-2xl">
           <span className="font-label-uppercase text-[10px] uppercase text-text-muted block mb-1">
             Total Pesanan
           </span>
           <span className="font-headline-sm text-2xl text-primary tabular-nums">{orders.length}</span>
         </div>
-        <div className="p-5 bg-surface-card border border-border-ecru rounded-2xl">
+        <div className="p-4 sm:p-5 bg-surface-card border border-border-ecru rounded-2xl">
           <span className="font-label-uppercase text-[10px] uppercase text-text-muted block mb-1">
-            Menunggu Bayar
+            Belum Bayar
           </span>
           <span className="font-headline-sm text-2xl text-secondary tabular-nums">{pendingCount}</span>
         </div>
-        <div className="p-5 bg-surface-card border border-border-ecru rounded-2xl">
+        <div className="p-4 sm:p-5 bg-surface-card border border-border-ecru rounded-2xl">
           <span className="font-label-uppercase text-[10px] uppercase text-text-muted block mb-1">
-            Terverifikasi Lunas
+            Sudah Lunas
           </span>
-          <span className="font-headline-sm text-2xl text-status-stock tabular-nums">
-            {mayarVerifiedCount}
-          </span>
+          <span className="font-headline-sm text-2xl text-status-stock tabular-nums">{paidCount}</span>
         </div>
-        <div className="p-5 bg-surface-card border border-border-ecru rounded-2xl">
+        <div className="p-4 sm:p-5 bg-surface-card border border-border-ecru rounded-2xl">
           <span className="font-label-uppercase text-[10px] uppercase text-text-muted block mb-1">
             Omzet Lunas
           </span>
@@ -384,15 +439,11 @@ export const AdminOrdersPage: React.FC = () => {
 
       {loading ? (
         <div className="p-12 text-center bg-surface-card border border-border-ecru rounded-2xl text-xs text-text-muted">
-          Memuat daftar pesanan dari Supabase...
+          Memuat daftar pesanan...
         </div>
       ) : filteredOrders.length === 0 ? (
         <div className="p-12 text-center bg-surface-card border border-border-ecru rounded-2xl text-xs text-text-muted space-y-2">
-          <p>
-            {orders.length === 0
-              ? 'Belum ada pesanan masuk.'
-              : 'Tidak ada pesanan pada filter ini.'}
-          </p>
+          <p>{orders.length === 0 ? 'Belum ada pesanan masuk.' : 'Tidak ada pesanan pada filter ini.'}</p>
           {activeFilter !== 'all' && orders.length > 0 && (
             <button
               type="button"
@@ -404,7 +455,7 @@ export const AdminOrdersPage: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {filteredOrders.map((ord) => {
             const edit: OrderEditState = orderEdits[ord.id] || {
               status: ord.status,
@@ -413,49 +464,43 @@ export const AdminOrdersPage: React.FC = () => {
               tracking: ord.tracking_number || '',
             };
             const badge = getOrderStatusBadge(ord.status);
+            const isPickup = ord.courier === 'free';
             const isShippedSelected = edit.status === 'shipped';
             const cardError = orderErrors[ord.id];
-            const isPaidOrFulfilled = ['paid', 'packed', 'shipped', 'delivered'].includes(
-              ord.status
-            );
-            const isMayarVerified =
-              Boolean(ord.mayar_verified_at) ||
-              ord.mayar_payment_status === 'paid' ||
-              (isPaidOrFulfilled && Boolean(ord.mayar_invoice_id || ord.mayar_transaction_id));
-            const canCheckMayar =
-              ord.status === 'pending' || ord.status === 'waiting_verification';
+            const canCheckMayar = ord.status === 'pending' || ord.status === 'waiting_verification';
 
             return (
               <article
                 key={ord.id}
                 className="bg-surface-card border border-border-ecru rounded-2xl p-5 sm:p-6 space-y-4"
               >
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border-ecru/70 pb-3.5">
-                  <div>
+                {/* Header Order */}
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border-ecru/70 pb-3.5">
+                  <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span className="font-mono text-sm font-bold text-primary">
                         #{ord.order_number}
                       </span>
                       <StatusBadge label={badge.label} className={badge.cls} />
-                      {isMayarVerified && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EAF4ED] border border-status-stock/30 text-[#1F442C] text-[10px] font-medium">
-                          <span className="material-symbols-outlined text-[13px] text-status-stock">
-                            verified
-                          </span>
-                          Auto-Verified Mayar.id
-                        </span>
-                      )}
                       <span className="text-[11px] text-text-muted">
-                        {new Date(ord.created_at).toLocaleString('id-ID')}
+                        {new Date(ord.created_at).toLocaleString('id-ID', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
                       </span>
                     </div>
-                    <p className="text-xs text-primary mt-1 font-medium">
-                      {ord.full_name} · {ord.whatsapp} · {ord.email}
+                    <p className="text-xs text-primary font-medium">
+                      {ord.full_name} · {ord.whatsapp}
                     </p>
                   </div>
 
                   <div className="text-right">
-                    <p className="text-sm font-bold text-primary">{formatRupiah(ord.total)}</p>
+                    <p className="text-base font-bold text-primary tabular-nums">
+                      {formatRupiah(ord.total)}
+                    </p>
                     <p className="text-[11px] text-text-muted">
                       {formatPaymentMethodLabel(ord.payment_method, ord.mayar_payment_method)} ·{' '}
                       {formatCourierLabel(ord.courier)}
@@ -465,124 +510,47 @@ export const AdminOrdersPage: React.FC = () => {
 
                 {cardError && <AlertBanner variant="error">{cardError}</AlertBanner>}
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs">
-                  {/* Shipping & Items */}
-                  <div className="lg:col-span-4 space-y-2">
-                    <p className="font-label-uppercase text-[10px] uppercase tracking-wider text-text-muted">
-                      Alamat Pengiriman
-                    </p>
-                    <p className="text-primary leading-relaxed">
-                      {[
-                        ord.address,
-                        ord.district ? `Kec. ${ord.district}` : '',
-                        ord.city,
-                        ord.province,
-                        ord.postal_code,
-                      ]
-                        .filter(Boolean)
-                        .join(', ')}
-                    </p>
-                    {ord.delivery_notes && (
-                      <p className="text-secondary">Catatan: {ord.delivery_notes}</p>
-                    )}
-
+                {/* 2 Kolom Sederhana: Detail Item/Alamat & Aksi Admin */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs items-start">
+                  {/* Kiri: Produk & Alamat */}
+                  <div className="lg:col-span-6 space-y-3">
                     {ord.order_items && ord.order_items.length > 0 && (
-                      <div className="pt-2 space-y-1 border-t border-border-ecru/50">
+                      <div className="bg-surface border border-border-ecru rounded-xl p-3.5 space-y-1.5">
+                        <p className="font-label-uppercase text-[10px] uppercase tracking-wider text-secondary">
+                          Item Pesanan
+                        </p>
                         {ord.order_items.map((item, idx) => (
-                          <p key={idx} className="text-text-muted">
-                            {item.quantity}x <strong>{item.product_name}</strong> ({item.color},{' '}
-                            {item.size}) — {formatRupiah(item.line_total)}
-                          </p>
+                          <div key={idx} className="flex justify-between gap-3 text-xs">
+                            <span className="text-primary">
+                              {item.quantity}x <strong>{item.product_name}</strong> ({item.color},{' '}
+                              {item.size})
+                            </span>
+                            <span className="font-medium text-primary shrink-0 tabular-nums">
+                              {formatRupiah(item.line_total)}
+                            </span>
+                          </div>
                         ))}
                       </div>
                     )}
-                  </div>
 
-                  {/* Mayar Payment Gateway Verification Details */}
-                  <div className="lg:col-span-3 space-y-2.5">
-                    <p className="font-label-uppercase text-[10px] uppercase tracking-wider text-text-muted">
-                      Verifikasi Gateway Mayar.id
-                    </p>
-
-                    <div className="bg-surface border border-border-ecru rounded-xl p-3 space-y-1.5">
-                      {isMayarVerified ? (
-                        <p className="text-status-stock font-semibold flex items-center gap-1.5">
-                          <span className="material-symbols-outlined text-[16px]">
-                            check_circle
-                          </span>
-                          Lunas Terverifikasi Mayar
-                        </p>
-                      ) : ord.status === 'expired' || ord.status === 'cancelled' ? (
-                        <p className="text-error font-medium flex items-center gap-1.5">
-                          <span className="material-symbols-outlined text-[16px]">cancel</span>
-                          {ord.status === 'expired' ? 'Kedaluwarsa' : 'Dibatalkan'}
-                        </p>
-                      ) : (
-                        <p className="text-secondary font-medium flex items-center gap-1.5">
-                          <span className="material-symbols-outlined text-[16px]">schedule</span>
-                          Menunggu Pembayaran Mayar
-                        </p>
-                      )}
-
-                      {ord.mayar_invoice_id && (
-                        <p className="text-[11px] text-text-muted break-all">
-                          Inv: <span className="font-mono text-primary">{ord.mayar_invoice_id}</span>
-                        </p>
-                      )}
-                      {ord.mayar_transaction_id && (
-                        <p className="text-[11px] text-text-muted break-all">
-                          TX:{' '}
-                          <span className="font-mono text-primary">{ord.mayar_transaction_id}</span>
-                        </p>
-                      )}
-                      {ord.mayar_payment_method && (
-                        <p className="text-[11px] text-text-muted">
-                          Channel: <strong className="text-primary">{ord.mayar_payment_method}</strong>
-                        </p>
-                      )}
-                      {(ord.mayar_verified_at || ord.paid_at) && (
-                        <p className="text-[11px] text-text-muted">
-                          Verifikasi:{' '}
-                          {new Date(ord.mayar_verified_at || ord.paid_at!).toLocaleString('id-ID')}
-                        </p>
-                      )}
-                      <p className="text-[10px] pt-1 border-t border-border-ecru/60 text-text-muted">
-                        Stok:{' '}
-                        <strong
-                          className={
-                            ord.stock_deducted === false ? 'text-secondary' : 'text-status-stock'
-                          }
-                        >
-                          {ord.stock_deducted === false ? 'Dikembalikan ke Katalog' : 'Terpotong'}
-                        </strong>
+                    <div className="space-y-1">
+                      <p className="font-label-uppercase text-[10px] uppercase tracking-wider text-text-muted">
+                        {isPickup ? 'Pengambilan' : 'Alamat Pengiriman'}
                       </p>
-
-                      {ord.mayar_payment_link && !isPaidOrFulfilled && (
-                        <a
-                          href={ord.mayar_payment_link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-block text-[11px] text-primary underline pt-1"
-                        >
-                          Buka Link Invoice Mayar ↗
-                        </a>
+                      <p className="text-primary leading-relaxed">{formatCompactAddress(ord)}</p>
+                      {ord.delivery_notes && (
+                        <p className="text-secondary">Catatan: {ord.delivery_notes}</p>
                       )}
                     </div>
-
-                    {ord.payment_proof_url && (
-                      <button
-                        type="button"
-                        onClick={() => setZoomedProofUrl(ord.payment_proof_url!)}
-                        className="text-[11px] text-secondary underline cursor-pointer"
-                      >
-                        Lihat bukti transfer legacy
-                      </button>
-                    )}
                   </div>
 
-                  {/* Controls */}
-                  <div className="lg:col-span-5 space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Kanan: Status, Resi, & Aksi */}
+                  <div className="lg:col-span-6 space-y-3">
+                    <div
+                      className={`grid grid-cols-1 ${
+                        isPickup ? '' : 'sm:grid-cols-2'
+                      } gap-3`}
+                    >
                       <CustomSelect
                         label="Status Pesanan"
                         size="sm"
@@ -604,23 +572,25 @@ export const AdminOrdersPage: React.FC = () => {
                         options={statusSelectOptions}
                       />
 
-                      <CustomSelect
-                        label="Nama Ekspedisi"
-                        required={isShippedSelected}
-                        size="sm"
-                        value={edit.expeditionSelect}
-                        onChange={(val) =>
-                          setOrderEdits((prev) => ({
-                            ...prev,
-                            [ord.id]: { ...edit, expeditionSelect: val },
-                          }))
-                        }
-                        options={expeditionSelectOptions}
-                        placeholder="Pilih Ekspedisi..."
-                      />
+                      {!isPickup && (
+                        <CustomSelect
+                          label="Ekspedisi"
+                          required={isShippedSelected}
+                          size="sm"
+                          value={edit.expeditionSelect}
+                          onChange={(val) =>
+                            setOrderEdits((prev) => ({
+                              ...prev,
+                              [ord.id]: { ...edit, expeditionSelect: val },
+                            }))
+                          }
+                          options={expeditionSelectOptions}
+                          placeholder="Pilih Ekspedisi..."
+                        />
+                      )}
                     </div>
 
-                    {edit.expeditionSelect === 'Lainnya' && (
+                    {!isPickup && edit.expeditionSelect === 'Lainnya' && (
                       <InputField
                         label="Nama Ekspedisi Lainnya"
                         required={isShippedSelected}
@@ -636,30 +606,30 @@ export const AdminOrdersPage: React.FC = () => {
                       />
                     )}
 
-                    <InputField
-                      label="No. Resi Pengiriman"
-                      required={isShippedSelected}
-                      type="text"
-                      value={edit.tracking}
-                      onChange={(e) =>
-                        setOrderEdits((prev) => ({
-                          ...prev,
-                          [ord.id]: { ...edit, tracking: e.target.value },
-                        }))
-                      }
-                      placeholder={
-                        isShippedSelected
-                          ? 'Wajib isi nomor resi pengiriman...'
-                          : 'Isi saat pesanan dikirim'
-                      }
-                      hint={
-                        isShippedSelected
-                          ? 'Status Dikirim mewajibkan Nama Ekspedisi & No. Resi terisi.'
-                          : undefined
-                      }
-                    />
+                    {!isPickup && (
+                      <InputField
+                        label="No. Resi"
+                        required={isShippedSelected}
+                        type="text"
+                        value={edit.tracking}
+                        onChange={(e) =>
+                          setOrderEdits((prev) => ({
+                            ...prev,
+                            [ord.id]: { ...edit, tracking: e.target.value },
+                          }))
+                        }
+                        placeholder="Isi saat pesanan dikirim"
+                      />
+                    )}
 
                     <div className="flex flex-wrap gap-2 pt-1">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => void handleSaveOrder(ord)}
+                      >
+                        Simpan Status
+                      </Button>
                       {canCheckMayar && (
                         <Button
                           variant="success"
@@ -668,63 +638,26 @@ export const AdminOrdersPage: React.FC = () => {
                           onClick={() => void handleSyncSingleMayar(ord)}
                         >
                           <span className="material-symbols-outlined text-[15px]">sync</span>
-                          {syncingOrderId === ord.id
-                            ? 'Memeriksa Mayar...'
-                            : 'Verifikasi via Mayar'}
+                          {syncingOrderId === ord.id ? 'Mengecek...' : 'Cek Pembayaran'}
                         </Button>
                       )}
                       <Button
-                        variant="primary"
+                        variant="outline"
                         size="sm"
-                        onClick={() => void handleSaveOrder(ord.id)}
+                        onClick={() => {
+                          exportOrderInvoicePdf(toOrderRecordForPdf(ord));
+                          showToast(`PDF pesanan #${ord.order_number} diunduh.`);
+                        }}
                       >
-                        Simpan Status
+                        <span className="material-symbols-outlined text-[15px]">picture_as_pdf</span>
+                        Download PDF
                       </Button>
-                      <Link
-                        to={`/orders/${encodeURIComponent(ord.order_number)}/invoice`}
-                        className={getButtonClassName({ variant: 'outline', size: 'sm' })}
-                      >
-                        Invoice
-                      </Link>
                     </div>
                   </div>
                 </div>
               </article>
             );
           })}
-        </div>
-      )}
-
-      {/* Legacy Proof Zoom Modal */}
-      {zoomedProofUrl && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setZoomedProofUrl(null)}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-surface-card border border-border-ecru rounded-2xl max-w-2xl w-full p-5 space-y-3 shadow-xl"
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-label-uppercase text-xs uppercase tracking-wider text-primary">
-                Preview Bukti Transfer Legacy
-              </span>
-              <button
-                type="button"
-                onClick={() => setZoomedProofUrl(null)}
-                className="p-1 rounded-full text-primary hover:bg-surface-sand cursor-pointer"
-              >
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
-            <img
-              src={zoomedProofUrl}
-              alt="Zoomed Bukti Transfer"
-              className="w-full max-h-[75vh] object-contain rounded-xl bg-surface"
-            />
-          </div>
         </div>
       )}
     </div>

@@ -4,6 +4,7 @@ import { escapeHtml, getCanonicalSiteOrigin } from './_lib/seo.js';
 
 const STATIC_PUBLIC_PATHS: { path: string; changefreq: string; priority: string }[] = [
   { path: '/', changefreq: 'daily', priority: '1.0' },
+  { path: '/koleksi', changefreq: 'daily', priority: '0.9' },
   { path: '/curated-drops', changefreq: 'daily', priority: '0.9' },
   { path: '/women', changefreq: 'weekly', priority: '0.8' },
   { path: '/men', changefreq: 'weekly', priority: '0.8' },

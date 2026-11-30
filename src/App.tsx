@@ -92,6 +92,8 @@ export function App() {
           {/* Public Storefront & Customer Flows */}
           <Route element={<StorefrontLayout />}>
             <Route index element={<HomePage />} />
+            <Route path="koleksi" element={<CatalogPage categoryPage="all" />} />
+            <Route path="koleksi/:categorySlug" element={<CatalogPage />} />
             <Route path="women" element={<CatalogPage categoryPage="women" />} />
             <Route path="men" element={<CatalogPage categoryPage="men" />} />
             <Route path="bags" element={<CatalogPage categoryPage="bags" />} />

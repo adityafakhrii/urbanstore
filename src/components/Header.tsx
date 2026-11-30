@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { BRAND_ASSETS } from '../data/products';
+import { BRAND_ASSETS, PRODUCT_CATEGORIES } from '../data/products';
 import { handleImageError } from '../utils/storage';
 import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
 
-export type ActivePage = 'home' | 'women' | 'men' | 'bags' | 'shoes' | 'curated-drops' | 'pdp' | 'checkout' | 'admin';
+export type ActivePage = string;
 
 export function activePageToPath(page: ActivePage): string {
   switch (page) {
@@ -16,48 +16,78 @@ export function activePageToPath(page: ActivePage): string {
     case 'checkout':
       return '/checkout';
     case 'pdp':
-      return '/curated-drops';
+    case 'all':
+    case 'curated-drops':
+      return '/koleksi';
+    case 'women':
+    case 'men':
+    case 'bags':
+    case 'shoes':
+      return `/koleksi/${page}`;
     default:
-      return `/${page}`;
+      return `/koleksi/${encodeURIComponent(page)}`;
   }
 }
 
-const NAV_ITEMS = [
-  { path: '/', label: 'Home' },
-  { path: '/men', label: 'Pria' },
-  { path: '/women', label: 'Wanita' },
-  { path: '/bags', label: 'Tas' },
-  { path: '/shoes', label: 'Sepatu' },
-  { path: '/curated-drops', label: 'Curated Drops' },
-];
-
-const CATALOG_PATHS = ['/women', '/men', '/bags', '/shoes', '/curated-drops'];
+const CATALOG_PATHS = ['/koleksi', '/women', '/men', '/bags', '/shoes', '/curated-drops'];
 
 export const Header: React.FC = () => {
   const { user, profile, isAdmin, openLoginModal } = useAuth();
-  const { totalCartCount, wishlistIds, setSizeGuideOpen } = useStore();
+  const { products, totalCartCount, wishlistIds, setSizeGuideOpen } = useStore();
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [collectionMenuOpen, setCollectionMenuOpen] = useState(false);
   const [currencyNotice, setCurrencyNotice] = useState(false);
   const [searchInput, setSearchInput] = useState(() => searchParams.get('q') || '');
   const currencyRef = useRef<HTMLDivElement>(null);
+  const collectionRef = useRef<HTMLDivElement>(null);
+
+  const dynamicCategories = useMemo(() => {
+    const counts = new Map<string, number>();
+    products.forEach((p) => {
+      const cat = (p.category || '').trim();
+      if (cat) counts.set(cat, (counts.get(cat) || 0) + 1);
+    });
+    const labelMap = new Map(PRODUCT_CATEGORIES.map((c) => [c.value.toLowerCase(), c.label]));
+    return Array.from(counts.entries()).map(([value, count]) => ({
+      value,
+      label: labelMap.get(value.toLowerCase()) || value,
+      count,
+      path: `/koleksi/${encodeURIComponent(value)}`,
+    }));
+  }, [products]);
+
+  const isCollectionActive =
+    location.pathname.startsWith('/koleksi') ||
+    ['/women', '/men', '/bags', '/shoes', '/curated-drops'].includes(location.pathname);
 
   useEffect(() => {
     setSearchInput(searchParams.get('q') || '');
   }, [searchParams]);
 
   useEffect(() => {
-    if (!currencyNotice) return;
+    setCollectionMenuOpen(false);
+    setMobileMenuOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!currencyNotice && !collectionMenuOpen) return;
     const handleOutside = (e: MouseEvent) => {
       if (currencyRef.current && !currencyRef.current.contains(e.target as Node)) {
         setCurrencyNotice(false);
       }
+      if (collectionRef.current && !collectionRef.current.contains(e.target as Node)) {
+        setCollectionMenuOpen(false);
+      }
     };
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCurrencyNotice(false);
+      if (e.key === 'Escape') {
+        setCurrencyNotice(false);
+        setCollectionMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleOutside);
     window.addEventListener('keydown', handleEsc);
@@ -65,15 +95,17 @@ export const Header: React.FC = () => {
       document.removeEventListener('mousedown', handleOutside);
       window.removeEventListener('keydown', handleEsc);
     };
-  }, [currencyNotice]);
+  }, [currencyNotice, collectionMenuOpen]);
 
   const applySearch = (rawQuery: string) => {
     setSearchInput(rawQuery);
     const trimmed = rawQuery.trim();
-    const targetBase = CATALOG_PATHS.includes(location.pathname) ? location.pathname : '/curated-drops';
+    const isOnCatalog =
+      location.pathname.startsWith('/koleksi') || CATALOG_PATHS.includes(location.pathname);
+    const targetBase = isOnCatalog ? location.pathname : '/koleksi';
     if (trimmed) {
       navigate(`${targetBase}?q=${encodeURIComponent(trimmed)}`);
-    } else if (CATALOG_PATHS.includes(location.pathname)) {
+    } else if (isOnCatalog) {
       navigate(location.pathname);
     }
   };
@@ -149,22 +181,97 @@ export const Header: React.FC = () => {
             </button>
 
             <nav className="hidden xl:flex items-center space-x-6 shrink-0">
-              {NAV_ITEMS.map((item) => {
-                const isActive = location.pathname === item.path;
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    className={`font-label-uppercase text-label-uppercase uppercase transition-all pb-1 whitespace-nowrap shrink-0 ${
-                      isActive
-                        ? 'text-primary font-semibold border-b border-primary'
-                        : 'text-on-surface-variant hover:text-primary'
+              <Link
+                to="/"
+                className={`font-label-uppercase text-label-uppercase uppercase transition-all pb-1 whitespace-nowrap shrink-0 ${
+                  location.pathname === '/'
+                    ? 'text-primary font-semibold border-b border-primary'
+                    : 'text-on-surface-variant hover:text-primary'
+                }`}
+              >
+                Home
+              </Link>
+
+              <div className="relative" ref={collectionRef}>
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={collectionMenuOpen}
+                  onClick={() => setCollectionMenuOpen((prev) => !prev)}
+                  className={`inline-flex items-center gap-1 font-label-uppercase text-label-uppercase uppercase transition-all pb-1 whitespace-nowrap shrink-0 cursor-pointer ${
+                    isCollectionActive
+                      ? 'text-primary font-semibold border-b border-primary'
+                      : 'text-on-surface-variant hover:text-primary'
+                  }`}
+                >
+                  <span>Koleksi</span>
+                  <span
+                    className={`material-symbols-outlined text-[15px] transition-transform duration-200 ${
+                      collectionMenuOpen ? 'rotate-180' : ''
                     }`}
                   >
-                    {item.label}
-                  </Link>
-                );
-              })}
+                    expand_more
+                  </span>
+                </button>
+
+                {collectionMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute left-0 mt-2.5 w-60 bg-surface-card border border-border-ecru rounded-2xl shadow-xl py-2 z-50 animate-fade-in"
+                  >
+                    <Link
+                      to="/koleksi"
+                      role="menuitem"
+                      onClick={() => setCollectionMenuOpen(false)}
+                      className={`flex items-center justify-between px-4 py-2.5 text-xs transition-colors ${
+                        location.pathname === '/koleksi' || location.pathname === '/curated-drops'
+                          ? 'bg-surface-sand font-semibold text-primary'
+                          : 'text-primary hover:bg-surface-container-low'
+                      }`}
+                    >
+                      <span>Semua Koleksi</span>
+                      <span className="text-[11px] text-text-muted">{products.length}</span>
+                    </Link>
+
+                    {dynamicCategories.length > 0 && (
+                      <div className="my-1.5 border-t border-border-ecru" />
+                    )}
+
+                    {dynamicCategories.map((cat) => {
+                      const activeCat =
+                        location.pathname === cat.path || location.pathname === `/${cat.value}`;
+                      return (
+                        <Link
+                          key={cat.value}
+                          to={cat.path}
+                          role="menuitem"
+                          onClick={() => setCollectionMenuOpen(false)}
+                          className={`flex items-center justify-between px-4 py-2 text-xs transition-colors ${
+                            activeCat
+                              ? 'bg-surface-sand font-semibold text-primary'
+                              : 'text-on-surface-variant hover:text-primary hover:bg-surface-container-low'
+                          }`}
+                        >
+                          <span>{cat.label}</span>
+                          <span className="text-[11px] text-text-muted">{cat.count}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <Link
+                to="/about"
+                className={`font-label-uppercase text-label-uppercase uppercase transition-all pb-1 whitespace-nowrap shrink-0 ${
+                  location.pathname === '/about'
+                    ? 'text-primary font-semibold border-b border-primary'
+                    : 'text-on-surface-variant hover:text-primary'
+                }`}
+              >
+                Tentang
+              </Link>
+
               {isAdmin && (
                 <Link
                   to="/admin/dashboard"
@@ -302,18 +409,51 @@ export const Header: React.FC = () => {
               />
             </form>
             <div className="flex flex-col space-y-3">
-              {NAV_ITEMS.map((item) => (
+              <Link
+                to="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`font-label-uppercase text-label-uppercase uppercase py-1.5 border-b border-border-ecru/50 ${
+                  location.pathname === '/' ? 'text-primary font-semibold' : 'text-on-surface-variant'
+                }`}
+              >
+                Home
+              </Link>
+
+              <div className="py-1.5 border-b border-border-ecru/50 space-y-2">
                 <Link
-                  key={item.path}
-                  to={item.path}
+                  to="/koleksi"
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`font-label-uppercase text-label-uppercase uppercase py-1.5 border-b border-border-ecru/50 ${
-                    location.pathname === item.path ? 'text-primary font-semibold' : 'text-on-surface-variant'
+                  className={`block font-label-uppercase text-label-uppercase uppercase ${
+                    isCollectionActive ? 'text-primary font-semibold' : 'text-on-surface-variant'
                   }`}
                 >
-                  {item.label}
+                  Semua Koleksi ({products.length})
                 </Link>
-              ))}
+                {dynamicCategories.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {dynamicCategories.map((cat) => (
+                      <Link
+                        key={cat.value}
+                        to={cat.path}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="px-3 py-1 rounded-full bg-surface-container-low border border-border-ecru text-xs text-primary"
+                      >
+                        {cat.label} ({cat.count})
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <Link
+                to="/about"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`font-label-uppercase text-label-uppercase uppercase py-1.5 border-b border-border-ecru/50 ${
+                  location.pathname === '/about' ? 'text-primary font-semibold' : 'text-on-surface-variant'
+                }`}
+              >
+                Tentang
+              </Link>
               {isAdmin && (
                 <Link
                   to="/admin/dashboard"
