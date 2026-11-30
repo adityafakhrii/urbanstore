@@ -91,7 +91,7 @@ export const Header: React.FC = () => {
     BRAND_ASSETS.avatar;
 
   return (
-    <header className="sticky top-0 w-full z-50 print:hidden">
+    <header className="sticky top-0 w-full z-50">
       {/* Top Announcement Bar */}
       <div className="w-full bg-[#FCEAE6] border-b border-border-ecru py-1.5 px-margin-mobile lg:px-margin">
         <div className="max-w-[1440px] mx-auto flex items-center justify-between text-on-surface">

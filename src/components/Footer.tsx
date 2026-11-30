@@ -6,7 +6,7 @@ export const Footer: React.FC = () => {
   const { setSizeGuideOpen } = useStore();
 
   return (
-    <footer className="w-full bg-surface-sand border-t border-border-ecru mt-space-2xl print:hidden">
+    <footer className="w-full bg-surface-sand border-t border-border-ecru mt-space-2xl">
       <div className="max-w-[1440px] mx-auto px-margin-mobile lg:px-margin pt-space-2xl pb-space-xl">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-gutter mb-space-2xl">
           <div className="lg:col-span-2 pr-0 lg:pr-space-xl">
@@ -124,19 +124,13 @@ export const Footer: React.FC = () => {
 
         <div className="border-t border-border-ecru pt-space-lg flex flex-col md:flex-row items-center justify-between gap-space-md font-body-sm text-body-sm text-text-muted">
           <div>© {new Date().getFullYear()} UrbanStore Editorial Atelier. All rights reserved.</div>
-          <div className="flex flex-wrap items-center gap-space-md font-label-uppercase text-[10px] tracking-wider uppercase">
-            <span className="border border-border-ecru bg-surface-card px-2 py-0.5 rounded-DEFAULT">
-              BCA Virtual Account
-            </span>
-            <span className="border border-border-ecru bg-surface-card px-2 py-0.5 rounded-DEFAULT">
-              QRIS
-            </span>
-            <span className="border border-border-ecru bg-surface-card px-2 py-0.5 rounded-DEFAULT">
-              Mandiri
-            </span>
-            <span className="border border-border-ecru bg-surface-card px-2 py-0.5 rounded-DEFAULT">
-              Visa / Mastercard
-            </span>
+          <div className="flex flex-wrap items-center gap-space-lg font-body-sm text-xs">
+            <Link to="/privacy-policy" className="text-text-muted hover:text-primary transition-colors">
+              Privacy Policy
+            </Link>
+            <Link to="/terms-of-service" className="text-text-muted hover:text-primary transition-colors">
+              Terms of Service
+            </Link>
           </div>
         </div>
       </div>

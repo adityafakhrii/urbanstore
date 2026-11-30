@@ -71,6 +71,20 @@ export const STATIC_ROUTE_SEO: Record<string, StaticRouteSeo> = {
     image: '/images/hero-lineup.jpg',
     imageAlt: 'UrbanStore Editorial Atelier Lookbook Lineup',
   },
+  '/privacy-policy': {
+    title: 'Privacy Policy — UrbanStore Indonesia',
+    description:
+      'Kebijakan privasi UrbanStore Indonesia mengenai pengumpulan, penggunaan, dan perlindungan data pribadi pelanggan.',
+    image: BRAND_SEO.ogImagePath,
+    imageAlt: BRAND_SEO.ogImageAlt,
+  },
+  '/terms-of-service': {
+    title: 'Terms of Service — UrbanStore Indonesia',
+    description:
+      'Syarat dan ketentuan layanan berbelanja, pembayaran, pengiriman, dan penukaran ukuran di UrbanStore Indonesia.',
+    image: BRAND_SEO.ogImagePath,
+    imageAlt: BRAND_SEO.ogImageAlt,
+  },
   '/cart': {
     title: 'Keranjang Belanja — UrbanStore Indonesia',
     description: 'Ringkasan item pilihan di keranjang belanja UrbanStore Indonesia.',

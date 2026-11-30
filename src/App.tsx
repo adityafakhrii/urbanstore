@@ -14,6 +14,8 @@ import { CatalogPage } from './pages/public/CatalogPage';
 import { ProductDetailPage } from './pages/public/ProductDetailPage';
 import { WishlistPage } from './pages/public/WishlistPage';
 import { AboutPage } from './pages/public/AboutPage';
+import { PrivacyPolicyPage } from './pages/public/PrivacyPolicyPage';
+import { TermsOfServicePage } from './pages/public/TermsOfServicePage';
 import { CartPage } from './pages/public/CartPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
@@ -85,6 +87,8 @@ export function App() {
             <Route path="product/:productId" element={<ProductDetailPage />} />
             <Route path="wishlist" element={<WishlistPage />} />
             <Route path="about" element={<AboutPage />} />
+            <Route path="privacy-policy" element={<PrivacyPolicyPage />} />
+            <Route path="terms-of-service" element={<TermsOfServicePage />} />
 
             {/* Payment & Invoice Routes */}
             <Route path="orders/:orderNumber/payment" element={<OrderPaymentPage />} />

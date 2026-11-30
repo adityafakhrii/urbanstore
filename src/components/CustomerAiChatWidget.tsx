@@ -231,7 +231,7 @@ export const CustomerAiChatWidget: React.FC = () => {
   const resetLong = quota.resetAt ? formatResetCountdown(quota.resetAt, 'long') : '';
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 print:hidden">
+    <div className="fixed bottom-5 right-5 z-40">
       {/* Chat Window */}
       {isOpen && (
         <section

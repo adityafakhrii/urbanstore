@@ -38,7 +38,7 @@ export const AdminLayout: React.FC = () => {
   return (
     <div className="min-h-screen flex bg-surface font-body-md text-on-surface antialiased">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 border-r border-border-ecru bg-surface-card sticky top-0 h-screen print:hidden">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 border-r border-border-ecru bg-surface-card sticky top-0 h-screen">
         <div className="px-5 h-16 flex items-center justify-between border-b border-border-ecru">
           <Link to="/admin/dashboard" className="flex items-center gap-2.5">
             <img
@@ -118,7 +118,7 @@ export const AdminLayout: React.FC = () => {
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Topbar */}
-        <header className="h-16 border-b border-border-ecru bg-surface-card px-5 sm:px-8 lg:px-10 flex items-center justify-between sticky top-0 z-30 print:hidden">
+        <header className="h-16 border-b border-border-ecru bg-surface-card px-5 sm:px-8 lg:px-10 flex items-center justify-between sticky top-0 z-30">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -185,7 +185,7 @@ export const AdminLayout: React.FC = () => {
           </div>
         )}
 
-        <main className="flex-1 px-5 sm:px-8 lg:px-10 py-8 sm:py-10 max-w-7xl w-full mx-auto print:px-0 print:py-0 print:max-w-none">
+        <main className="flex-1 px-5 sm:px-8 lg:px-10 py-8 sm:py-10 max-w-7xl w-full mx-auto">
           <Outlet />
         </main>
       </div>

@@ -513,7 +513,7 @@ export const AdminReportsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2.5 print:hidden">
+        <div className="flex flex-wrap gap-2.5">
           <Button variant="outline" size="sm" onClick={() => void loadReportData()}>
             Refresh Data
           </Button>
@@ -538,7 +538,7 @@ export const AdminReportsPage: React.FC = () => {
       </div>
 
       {/* Period & Scope Filters */}
-      <section className="bg-surface-card border border-border-ecru rounded-2xl p-5 space-y-4 print:hidden">
+      <section className="bg-surface-card border border-border-ecru rounded-2xl p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Quick Period Presets */}
           <div className="flex flex-wrap items-center gap-2">
@@ -619,7 +619,7 @@ export const AdminReportsPage: React.FC = () => {
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 print:hidden">
+            <div className="flex items-center gap-2">
               <Button
                 variant={aiSavedCurrent ? 'success' : 'outline'}
                 size="sm"
@@ -648,7 +648,7 @@ export const AdminReportsPage: React.FC = () => {
 
       {/* Saved AI Insights Archive */}
       {savedInsights.length > 0 && (
-        <section className="bg-surface-card border border-border-ecru rounded-2xl p-5 sm:p-6 space-y-4 print:hidden">
+        <section className="bg-surface-card border border-border-ecru rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between border-b border-border-ecru pb-3">
             <div>
               <h2 className="font-headline-sm text-base text-primary">
@@ -1009,7 +1009,7 @@ export const AdminReportsPage: React.FC = () => {
             </h2>
             <Link
               to="/admin/promos"
-              className="text-[10px] font-label-uppercase uppercase tracking-wider text-secondary hover:text-primary underline print:hidden"
+              className="text-[10px] font-label-uppercase uppercase tracking-wider text-secondary hover:text-primary underline"
             >
               Buat Promo →
             </Link>
@@ -1063,7 +1063,7 @@ export const AdminReportsPage: React.FC = () => {
                 <th className="p-3.5">Pembayaran</th>
                 <th className="p-3.5">Status</th>
                 <th className="p-3.5 text-right">Total</th>
-                <th className="p-3.5 text-right print:hidden">Invoice</th>
+                <th className="p-3.5 text-right">Invoice</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-ecru">
@@ -1107,7 +1107,7 @@ export const AdminReportsPage: React.FC = () => {
                       <td className="p-3.5 text-right font-semibold text-primary tabular-nums">
                         {formatRupiah(ord.total)}
                       </td>
-                      <td className="p-3.5 text-right print:hidden">
+                      <td className="p-3.5 text-right">
                         <Link
                           to={`/orders/${encodeURIComponent(ord.order_number)}/invoice`}
                           className="text-[11px] text-secondary hover:text-primary underline"

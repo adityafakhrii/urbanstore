@@ -7,6 +7,7 @@ import {
   formatRupiah,
 } from '../../services/supabaseService';
 import { formatCourierLabel, formatPaymentMethodLabel, getInvoiceStamp } from '../../utils/payment';
+import { exportOrderInvoicePdf } from '../../utils/invoicePdf';
 import { Button, getButtonClassName } from '../../components/ui';
 import { usePageSeo } from '../../utils/seo';
 
@@ -20,7 +21,7 @@ export const OrderInvoicePage: React.FC = () => {
     path: `/orders/${encodeURIComponent(orderNumber || '')}/invoice`,
     noindex: true,
   });
-  const { orders, useSupabaseDb } = useStore();
+  const { orders, useSupabaseDb, showToast } = useStore();
 
   const localMatch = orders.find((o) => o.id === orderNumber);
   const [fetchedOrder, setFetchedOrder] = useState<OrderRecord | null>(null);
@@ -96,8 +97,8 @@ export const OrderInvoicePage: React.FC = () => {
 
   return (
     <div className="max-w-4xl mx-auto px-5 sm:px-8 py-8 sm:py-12">
-      {/* Action Toolbar (hidden when printing to PDF) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 print:hidden">
+      {/* Action Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <Link
           to={`/orders/${encodeURIComponent(order.id)}/payment`}
           className={getButtonClassName({ variant: 'outline', size: 'sm' })}
@@ -105,19 +106,26 @@ export const OrderInvoicePage: React.FC = () => {
           <span className="material-symbols-outlined text-[15px]">arrow_back</span>
           Kembali ke Detail Pesanan
         </Link>
-        <Button variant="primary" size="md" onClick={() => window.print()}>
-          <span className="material-symbols-outlined text-[16px]">print</span>
-          Cetak / Download PDF
+        <Button
+          variant="primary"
+          size="md"
+          onClick={() => {
+            exportOrderInvoicePdf(order);
+            showToast(`PDF pesanan #${order.id} berhasil diunduh.`);
+          }}
+        >
+          <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
+          Download PDF
         </Button>
       </div>
 
-      {/* Printable Invoice Sheet */}
-      <article className="bg-white border border-border-ecru rounded-2xl p-6 sm:p-10 shadow-sm print:border-0 print:rounded-none print:shadow-none print:p-0">
+      {/* Invoice Card */}
+      <article className="bg-white border border-border-ecru rounded-2xl p-6 sm:p-10 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-primary pb-6 mb-6">
           <div>
             <h1 className="font-headline-sm text-2xl text-primary tracking-wide">URBANSTORE</h1>
             <p className="text-xs text-text-muted mt-1">
-              Architectural Apparel Indonesia · support@urbanstore.id
+              Architectural Apparel Indonesia · support@urbanstore.my.id
             </p>
             <p className="text-xs text-text-muted mt-0.5">
               No. Invoice: <strong className="font-mono text-primary">INV-{order.id}</strong> · Tanggal:{' '}

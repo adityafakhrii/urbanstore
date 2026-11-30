@@ -19,6 +19,7 @@ import {
   isOrderPaymentExpired,
 } from '../../utils/payment';
 import { AlertBanner, Button, StatusBadge, getButtonClassName } from '../../components/ui';
+import { exportOrderInvoicePdf } from '../../utils/invoicePdf';
 import { usePageSeo } from '../../utils/seo';
 
 function toSafeErrorString(val: unknown): string | null {
@@ -294,13 +295,17 @@ export const OrderPaymentPage: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <StatusBadge label={badge.label} className={badge.cls} />
-          <Link
-            to={`/orders/${encodeURIComponent(order.id)}/invoice`}
-            className={getButtonClassName({ variant: 'outline', size: 'sm' })}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              exportOrderInvoicePdf(order);
+              showToast(`PDF pesanan #${order.id} berhasil diunduh.`);
+            }}
           >
-            <span className="material-symbols-outlined text-[15px]">description</span>
-            Cetak Struk / PDF
-          </Link>
+            <span className="material-symbols-outlined text-[15px]">picture_as_pdf</span>
+            Download PDF
+          </Button>
         </div>
       </div>
 

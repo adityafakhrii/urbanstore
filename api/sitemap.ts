@@ -10,6 +10,8 @@ const STATIC_PUBLIC_PATHS: { path: string; changefreq: string; priority: string 
   { path: '/bags', changefreq: 'weekly', priority: '0.8' },
   { path: '/shoes', changefreq: 'weekly', priority: '0.8' },
   { path: '/about', changefreq: 'monthly', priority: '0.6' },
+  { path: '/privacy-policy', changefreq: 'yearly', priority: '0.4' },
+  { path: '/terms-of-service', changefreq: 'yearly', priority: '0.4' },
 ];
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {

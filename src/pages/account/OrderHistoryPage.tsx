@@ -10,7 +10,8 @@ import {
   getRemainingSeconds,
   isOrderPaymentExpired,
 } from '../../utils/payment';
-import { AlertBanner, StatusBadge, getButtonClassName } from '../../components/ui';
+import { AlertBanner, Button, StatusBadge, getButtonClassName } from '../../components/ui';
+import { exportOrderInvoicePdf } from '../../utils/invoicePdf';
 import { usePageSeo } from '../../utils/seo';
 
 export const OrderHistoryPage: React.FC = () => {
@@ -21,7 +22,7 @@ export const OrderHistoryPage: React.FC = () => {
     noindex: true,
   });
   const { user } = useAuth();
-  const { orders } = useStore();
+  const { orders, showToast } = useStore();
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
 
   useEffect(() => {
@@ -124,12 +125,17 @@ export const OrderHistoryPage: React.FC = () => {
                       ? 'Bayar via Mayar.id'
                       : 'Detail Pesanan'}
                   </Link>
-                  <Link
-                    to={`/orders/${encodeURIComponent(order.id)}/invoice`}
-                    className={getButtonClassName({ variant: 'outline', size: 'sm' })}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      exportOrderInvoicePdf(order);
+                      showToast(`PDF pesanan #${order.id} berhasil diunduh.`);
+                    }}
                   >
-                    Struk PDF
-                  </Link>
+                    <span className="material-symbols-outlined text-[15px]">picture_as_pdf</span>
+                    Download PDF
+                  </Button>
                 </div>
               </article>
             );
