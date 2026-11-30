@@ -2,7 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { AdminOrderRow, formatRupiah } from '../services/supabaseService';
 import { Product } from '../data/products';
-import { getOrderStatusLabel } from './payment';
+import { formatPaymentMethodLabel, getOrderStatusLabel } from './payment';
 
 interface JsPdfWithAutoTable extends jsPDF {
   lastAutoTable?: { finalY: number };
@@ -37,7 +37,7 @@ function getNextY(doc: JsPdfWithAutoTable, fallback: number, gap = 8): number {
   return typeof lastY === 'number' ? lastY + gap : fallback;
 }
 
-function ensureRoom(doc: JsPdfWithAutoTable, currentY: number, neededHeight = 32): number {
+function ensureRoom(doc: JsPdfWithAutoTable, currentY: number, neededHeight = 28): number {
   const pageHeight = doc.internal.pageSize.getHeight();
   if (currentY + neededHeight > pageHeight - 20) {
     doc.addPage();
@@ -47,9 +47,9 @@ function ensureRoom(doc: JsPdfWithAutoTable, currentY: number, neededHeight = 32
 }
 
 function drawSectionHeading(doc: JsPdfWithAutoTable, title: string, y: number): number {
-  const safeY = ensureRoom(doc, y, 26);
+  const safeY = ensureRoom(doc, y, 24);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
+  doc.setFontSize(10);
   doc.setTextColor(28, 28, 25);
   doc.text(title.toUpperCase(), 14, safeY);
   doc.setDrawColor(230, 225, 216);
@@ -58,16 +58,34 @@ function drawSectionHeading(doc: JsPdfWithAutoTable, title: string, y: number): 
   return safeY + 6;
 }
 
+function formatCompactLocation(ord: AdminOrderRow): string {
+  const city = (ord.city || '').trim();
+  const province = (ord.province || '').trim();
+  if (city.toLowerCase().startsWith('ambil di tempat')) {
+    return 'Ambil di Tempat';
+  }
+  return [city, province].filter(Boolean).join(', ') || '-';
+}
+
+function isAiSectionTitle(line: string): boolean {
+  const trimmed = line.trim();
+  return (
+    trimmed.length > 0 &&
+    trimmed.length <= 60 &&
+    trimmed === trimmed.toUpperCase() &&
+    /[A-Z]{3,}/.test(trimmed)
+  );
+}
+
 export function exportSalesReportPdf(data: SalesReportPdfInput): string {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' }) as JsPdfWithAutoTable;
   const now = new Date();
   const downloadedAt = now.toLocaleString('id-ID', {
     day: '2-digit',
-    month: 'long',
+    month: 'short',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit',
   });
   const dateSlug = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
     now.getDate()
@@ -75,51 +93,51 @@ export function exportSalesReportPdf(data: SalesReportPdfInput): string {
 
   // Top Header Band
   doc.setFillColor(28, 28, 25);
-  doc.rect(0, 0, 210, 34, 'F');
+  doc.rect(0, 0, 210, 30, 'F');
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
-  doc.text('URBANSTORE INDONESIA', 14, 14);
+  doc.text('URBANSTORE', 14, 13);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9.5);
+  doc.setFontSize(9);
   doc.setTextColor(230, 225, 216);
-  doc.text('Laporan Penjualan & Analisa Bisnis Resmi', 14, 21);
+  doc.text('Laporan Penjualan', 14, 20);
 
   doc.setFontSize(8);
   doc.setTextColor(210, 204, 194);
-  doc.text(`Diunduh: ${downloadedAt} WIB`, 196, 14, { align: 'right' });
-  doc.text(`Oleh: ${data.downloadedBy || 'Administrator'}`, 196, 20, { align: 'right' });
+  doc.text(`${downloadedAt} WIB`, 196, 13, { align: 'right' });
+  doc.text(data.downloadedBy || 'Admin', 196, 20, { align: 'right' });
 
-  // Report Metadata Card
+  // Report Metadata Bar
   doc.setFillColor(245, 242, 235);
   doc.setDrawColor(230, 225, 216);
-  doc.roundedRect(14, 39, 182, 15, 2, 2, 'FD');
+  doc.roundedRect(14, 35, 182, 14, 2, 2, 'FD');
 
   doc.setTextColor(107, 102, 95);
-  doc.setFontSize(8);
+  doc.setFontSize(7.5);
   doc.setFont('helvetica', 'bold');
-  doc.text('PERIODE LAPORAN:', 18, 45.5);
-  doc.text('CAKUPAN STATUS:', 108, 45.5);
+  doc.text('PERIODE:', 18, 41);
+  doc.text('CAKUPAN:', 108, 41);
 
   doc.setTextColor(28, 28, 25);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.text(data.periodLabel, 18, 50.5);
-  doc.text(data.scopeLabel, 108, 50.5);
+  doc.text(data.periodLabel, 18, 46);
+  doc.text(data.scopeLabel, 108, 46);
 
-  let y = 62;
+  let y = 57;
 
   // Section 1: Financial Summary
-  y = drawSectionHeading(doc, '1. Ringkasan Kinerja Keuangan & Operasional', y);
+  y = drawSectionHeading(doc, '1. Ringkasan Keuangan', y);
   autoTable(doc, {
     startY: y,
     margin: { left: 14, right: 14 },
     theme: 'grid',
     styles: {
-      fontSize: 8.5,
-      cellPadding: 3,
+      fontSize: 8.2,
+      cellPadding: 2.8,
       textColor: [28, 28, 25],
       lineColor: [230, 225, 216],
       lineWidth: 0.25,
@@ -129,53 +147,52 @@ export function exportSalesReportPdf(data: SalesReportPdfInput): string {
       textColor: [133, 82, 36],
       fontStyle: 'bold',
     },
-    head: [['Indikator Bisnis', 'Nilai', 'Keterangan']],
+    head: [['Indikator', 'Nilai', 'Catatan']],
     body: [
       [
-        'Pendapatan Bersih (Lunas)',
+        'Pendapatan Bersih',
         formatRupiah(data.netRevenue),
-        `${data.confirmedCount} transaksi tervalidasi`,
+        `${data.confirmedCount} pesanan lunas`,
       ],
       [
-        'Rata-rata Nilai Order (AOV)',
+        'Rata-rata Nilai Order',
         formatRupiah(data.aov),
-        `Total ${data.totalUnitsSold} pcs item terjual`,
+        `${data.totalUnitsSold} pcs terjual`,
       ],
       [
-        'Tingkat Pembayaran Berhasil',
+        'Tingkat Berhasil Bayar',
         `${data.completionRatePct}%`,
-        `${data.closedCount} pesanan batal / kedaluwarsa`,
+        `${data.closedCount} batal / kedaluwarsa`,
       ],
       [
-        'Potensi Omzet Tertunda',
+        'Omzet Tertunda',
         formatRupiah(data.pendingAmount),
-        `${data.pendingCount} pesanan menunggu bayar / verifikasi`,
+        `${data.pendingCount} pesanan menunggu bayar`,
       ],
       [
-        'Total Diskon Promo & Ongkir',
+        'Diskon & Ongkir',
         formatRupiah(data.totalDiscount),
-        `Ongkos kirim tercatat: ${formatRupiah(data.totalShipping)}`,
+        `Ongkir: ${formatRupiah(data.totalShipping)}`,
       ],
     ],
     columnStyles: {
-      0: { fontStyle: 'bold', cellWidth: 62 },
+      0: { fontStyle: 'bold', cellWidth: 56 },
       1: { halign: 'right', fontStyle: 'bold', cellWidth: 44 },
-      2: { cellWidth: 76 },
+      2: { cellWidth: 82 },
     },
   });
   y = getNextY(doc, y, 9);
 
-  // Section 2: Category & Geographic Contribution
-  y = drawSectionHeading(doc, '2. Kontribusi Kategori & Wilayah Pembeli', y);
+  // Section 2: Category & Top Regions
+  y = drawSectionHeading(doc, '2. Kategori & Wilayah Pembeli', y);
   autoTable(doc, {
     startY: y,
     margin: { left: 14, right: 14 },
     theme: 'striped',
     styles: {
-      fontSize: 8.5,
-      cellPadding: 2.8,
+      fontSize: 8.2,
+      cellPadding: 2.6,
       textColor: [28, 28, 25],
-      lineColor: [230, 225, 216],
     },
     headStyles: {
       fillColor: [28, 28, 25],
@@ -183,20 +200,21 @@ export function exportSalesReportPdf(data: SalesReportPdfInput): string {
       fontStyle: 'bold',
     },
     alternateRowStyles: { fillColor: [250, 248, 244] },
-    head: [['Kategori', 'Unit Terjual', 'Total Pendapatan', 'Kontribusi']],
+    head: [['Kategori', 'Terjual', 'Pendapatan', 'Porsi']],
     body: data.categoryList.map((c) => {
       const pct = data.totalCatRev > 0 ? Math.round((c.revenue / data.totalCatRev) * 100) : 0;
       return [c.label, `${c.qty} pcs`, formatRupiah(c.revenue), `${pct}%`];
     }),
     columnStyles: {
-      1: { halign: 'right' },
-      2: { halign: 'right' },
-      3: { halign: 'right' },
+      0: { cellWidth: 74 },
+      1: { halign: 'right', cellWidth: 32 },
+      2: { halign: 'right', cellWidth: 48 },
+      3: { halign: 'right', cellWidth: 28 },
     },
   });
-  y = getNextY(doc, y, 7);
+  y = getNextY(doc, y, 6);
 
-  if (data.topRegions.length > 0 || data.paymentList.length > 0) {
+  if (data.topRegions.length > 0) {
     autoTable(doc, {
       startY: y,
       margin: { left: 14, right: 14 },
@@ -204,21 +222,19 @@ export function exportSalesReportPdf(data: SalesReportPdfInput): string {
       styles: { fontSize: 8.2, cellPadding: 2.6, textColor: [28, 28, 25] },
       headStyles: { fillColor: [133, 82, 36], textColor: [255, 255, 255], fontStyle: 'bold' },
       alternateRowStyles: { fillColor: [250, 248, 244] },
-      head: [['Wilayah Pembeli (Provinsi/Kota)', 'Jumlah Order', 'Total Nilai Order']],
-      body:
-        data.topRegions.length > 0
-          ? data.topRegions.map((r) => [r.province, `${r.orders} order`, formatRupiah(r.revenue)])
-          : [['Belum ada data wilayah', '-', '-']],
+      head: [['Wilayah Pembeli', 'Order', 'Total Nilai']],
+      body: data.topRegions.map((r) => [r.province, `${r.orders} order`, formatRupiah(r.revenue)]),
       columnStyles: {
-        1: { halign: 'right' },
-        2: { halign: 'right' },
+        0: { cellWidth: 102 },
+        1: { halign: 'right', cellWidth: 32 },
+        2: { halign: 'right', cellWidth: 48 },
       },
     });
     y = getNextY(doc, y, 9);
   }
 
-  // Section 3: Product Performance (Best Sellers & Slow Moving)
-  y = drawSectionHeading(doc, '3. Performa Produk Terlaris & Slow-Moving', y);
+  // Section 3: Top Products (clean summary without wall of SKU text)
+  y = drawSectionHeading(doc, '3. Produk Terlaris', y);
   autoTable(doc, {
     startY: y,
     margin: { left: 14, right: 14 },
@@ -226,7 +242,7 @@ export function exportSalesReportPdf(data: SalesReportPdfInput): string {
     styles: { fontSize: 8.2, cellPadding: 2.6, textColor: [28, 28, 25] },
     headStyles: { fillColor: [28, 28, 25], textColor: [255, 255, 255], fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [250, 248, 244] },
-    head: [['SKU', 'Produk Terlaris', 'Kategori', 'Terjual', 'Omzet Item']],
+    head: [['SKU', 'Produk', 'Kategori', 'Terjual', 'Omzet']],
     body:
       data.topProducts.length > 0
         ? data.topProducts.map((tp) => [
@@ -238,7 +254,9 @@ export function exportSalesReportPdf(data: SalesReportPdfInput): string {
           ])
         : [['-', 'Belum ada produk terjual pada periode ini', '-', '0 pcs', 'Rp 0']],
     columnStyles: {
-      0: { cellWidth: 26 },
+      0: { cellWidth: 28 },
+      1: { cellWidth: 70 },
+      2: { cellWidth: 30 },
       3: { halign: 'right', cellWidth: 20 },
       4: { halign: 'right', cellWidth: 34 },
     },
@@ -246,43 +264,57 @@ export function exportSalesReportPdf(data: SalesReportPdfInput): string {
   y = getNextY(doc, y, 6);
 
   if (data.slowMovingProducts.length > 0) {
-    const slowSummary = data.slowMovingProducts
-      .slice(0, 8)
-      .map((p) => `${p.name} (${p.sku} · ${p.priceFormatted})`)
-      .join(', ');
-    y = ensureRoom(doc, y, 22);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.5);
-    doc.setTextColor(133, 82, 36);
+    y = ensureRoom(doc, y, 10);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.2);
+    doc.setTextColor(107, 102, 95);
     doc.text(
-      `Produk Aktif Belum Terjual (${data.slowMovingProducts.length} produk):`,
+      `Produk aktif belum terjual pada periode ini: ${data.slowMovingProducts.length} produk.`,
       14,
       y
     );
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(71, 71, 70);
-    const wrapped = doc.splitTextToSize(slowSummary, 182) as string[];
-    doc.text(wrapped, 14, y + 4.5);
-    y += 6 + wrapped.length * 4;
+    y += 8;
   }
 
-  // Section 4: AI Business Insight & Strategy (if present)
-  if (data.aiInsightText && data.aiInsightText.trim()) {
-    y = drawSectionHeading(doc, '4. Analisa Bisnis & Strategi Penjualan AI', y + 2);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.setTextColor(28, 28, 25);
-    const insightLines = doc.splitTextToSize(data.aiInsightText.trim(), 178) as string[];
-    for (const line of insightLines) {
-      y = ensureRoom(doc, y, 8);
-      doc.text(line, 16, y);
-      y += 4.3;
+  // Section 4: AI Business Insight (structured, readable formatting)
+  const hasAiInsight = Boolean(data.aiInsightText && data.aiInsightText.trim());
+  if (hasAiInsight) {
+    y = drawSectionHeading(doc, '4. Analisa Bisnis', y);
+    const rawLines = data.aiInsightText!.trim().split(/\r?\n/);
+
+    for (const rawLine of rawLines) {
+      const trimmed = rawLine.trim();
+      if (!trimmed) {
+        y += 2;
+        continue;
+      }
+
+      if (isAiSectionTitle(trimmed)) {
+        y = ensureRoom(doc, y, 12);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(133, 82, 36);
+        doc.text(trimmed, 14, y);
+        y += 4.5;
+        continue;
+      }
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.2);
+      doc.setTextColor(40, 40, 36);
+      const wrapped = doc.splitTextToSize(trimmed, 180) as string[];
+      for (const wLine of wrapped) {
+        y = ensureRoom(doc, y, 6);
+        doc.text(wLine, 16, y);
+        y += 4;
+      }
+      y += 1;
     }
-    y += 5;
+    y += 4;
   }
 
-  // Section 5: Transactions Table
-  const txTitleNumber = data.aiInsightText?.trim() ? '5' : '4';
+  // Section 5 (or 4): Transactions Table
+  const txTitleNumber = hasAiInsight ? '5' : '4';
   y = drawSectionHeading(
     doc,
     `${txTitleNumber}. Rincian Transaksi (${data.scopedOrders.length} Pesanan)`,
@@ -294,7 +326,7 @@ export function exportSalesReportPdf(data: SalesReportPdfInput): string {
     showHead: 'everyPage',
     theme: 'striped',
     styles: {
-      fontSize: 7.8,
+      fontSize: 7.5,
       cellPadding: 2.5,
       textColor: [28, 28, 25],
       overflow: 'linebreak',
@@ -311,23 +343,23 @@ export function exportSalesReportPdf(data: SalesReportPdfInput): string {
               month: 'short',
               year: 'numeric',
             }),
-            `${ord.full_name}\n${[ord.city, ord.province].filter(Boolean).join(', ')}`,
-            ord.payment_method,
+            `${ord.full_name}\n${formatCompactLocation(ord)}`,
+            formatPaymentMethodLabel(ord.payment_method, ord.mayar_payment_method),
             getOrderStatusLabel(ord.status),
             formatRupiah(ord.total),
           ])
         : [['-', '-', 'Tidak ada transaksi pada periode terpilih', '-', '-', 'Rp 0']],
     columnStyles: {
-      0: { cellWidth: 28 },
-      1: { cellWidth: 23 },
-      2: { cellWidth: 52 },
-      3: { cellWidth: 30 },
+      0: { cellWidth: 35 },
+      1: { cellWidth: 21 },
+      2: { cellWidth: 48 },
+      3: { cellWidth: 29 },
       4: { cellWidth: 25 },
       5: { halign: 'right', fontStyle: 'bold', cellWidth: 24 },
     },
   });
 
-  // Stamp page numbers & download timestamp footer on every page
+  // Footer
   const totalPages = doc.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
@@ -338,7 +370,7 @@ export function exportSalesReportPdf(data: SalesReportPdfInput): string {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(107, 102, 95);
-    doc.text(`UrbanStore Indonesia · Dokumen Laporan Internal · Diunduh: ${downloadedAt} WIB`, 14, pageH - 9);
+    doc.text(`UrbanStore · Laporan Penjualan · ${downloadedAt} WIB`, 14, pageH - 9);
     doc.text(`Halaman ${i} dari ${totalPages}`, 196, pageH - 9, { align: 'right' });
   }
 
