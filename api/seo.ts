@@ -132,7 +132,7 @@ function renderSeoHtml(params: {
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
-  const origin = getCanonicalSiteOrigin();
+  const origin = getCanonicalSiteOrigin(req.headers);
   const rawPath = getQueryParam(req, 'path') || '/';
   const pathname = rawPath.startsWith('/') ? rawPath.split('?')[0] : `/${rawPath.split('?')[0]}`;
   const canonicalUrl = `${origin}${pathname === '/' ? '/' : pathname.replace(/\/+$/, '')}`;

@@ -12,8 +12,8 @@ const STATIC_PUBLIC_PATHS: { path: string; changefreq: string; priority: string 
   { path: '/about', changefreq: 'monthly', priority: '0.6' },
 ];
 
-export default async function handler(_req: ApiRequest, res: ApiResponse) {
-  const origin = getCanonicalSiteOrigin();
+export default async function handler(req: ApiRequest, res: ApiResponse) {
+  const origin = getCanonicalSiteOrigin(req.headers);
   const todayIso = new Date().toISOString().split('T')[0];
 
   const urlNodes: string[] = STATIC_PUBLIC_PATHS.map(

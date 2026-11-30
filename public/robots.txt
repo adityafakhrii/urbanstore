@@ -18,4 +18,4 @@ Disallow: /login
 Disallow: /register
 Disallow: /auth/
 
-Sitemap: https://urbanstore-vcb.vercel.app/sitemap.xml
+Sitemap: https://www.urbanstore.my.id/sitemap.xml

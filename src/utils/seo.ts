@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 export const SITE_CONFIG = {
   siteName: 'UrbanStore Indonesia',
   shortName: 'UrbanStore',
-  defaultUrl: 'https://urbanstore-vcb.vercel.app',
+  defaultUrl: 'https://www.urbanstore.my.id',
   defaultTitle: 'UrbanStore Indonesia — Curated Editorial Fashion & Quiet Luxury',
   defaultDescription:
     'Online store fashion pria dan wanita kurasi dengan estetika Quiet Luxury, panduan ukuran visual Anti-Zonk, garansi tukar size 30 hari, dan checkout sat-set via Mayar.id.',

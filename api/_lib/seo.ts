@@ -1,7 +1,7 @@
 export const BRAND_SEO = {
   siteName: 'UrbanStore Indonesia',
   shortName: 'UrbanStore',
-  defaultOrigin: 'https://urbanstore-vcb.vercel.app',
+  defaultOrigin: 'https://www.urbanstore.my.id',
   defaultTitle: 'UrbanStore Indonesia — Curated Editorial Fashion & Quiet Luxury',
   defaultDescription:
     'Online store fashion pria dan wanita kurasi dengan estetika Quiet Luxury, panduan ukuran visual Anti-Zonk, garansi tukar size 30 hari, dan checkout sat-set via Mayar.id.',
@@ -128,14 +128,37 @@ export function formatRupiahServer(amount: number): string {
   return `Rp ${num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
 }
 
-export function getCanonicalSiteOrigin(): string {
-  const raw = (
-    process.env.APP_URL ||
-    process.env.VITE_APP_URL ||
-    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-    BRAND_SEO.defaultOrigin
-  ).trim();
-  if (!raw || raw === 'MY_APP_URL') return BRAND_SEO.defaultOrigin;
-  const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-  return withProto.replace(/\/+$/, '');
+export function getCanonicalSiteOrigin(headers?: Record<string, string | string[] | undefined>): string {
+  let detectedVercelHost: string | null = null;
+
+  if (headers) {
+    const forwardedHost = headers['x-forwarded-host'];
+    const rawHost =
+      (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost) || headers.host;
+    if (typeof rawHost === 'string') {
+      const host = rawHost.split(',')[0].trim().toLowerCase();
+      if (host === 'www.urbanstore.my.id' || host === 'urbanstore.my.id') {
+        return `https://${host}`;
+      }
+      if (/^[a-z0-9-]+\.vercel\.app$/.test(host)) {
+        detectedVercelHost = `https://${host}`;
+      }
+    }
+  }
+
+  const configured = (process.env.APP_URL || process.env.VITE_APP_URL || '').trim();
+  if (
+    configured &&
+    configured !== 'MY_APP_URL' &&
+    !configured.includes('urbanstore-vcb.vercel.app')
+  ) {
+    const withProto = /^https?:\/\//i.test(configured) ? configured : `https://${configured}`;
+    return withProto.replace(/\/+$/, '');
+  }
+
+  if (detectedVercelHost) {
+    return detectedVercelHost;
+  }
+
+  return BRAND_SEO.defaultOrigin;
 }

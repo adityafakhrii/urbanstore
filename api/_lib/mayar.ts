@@ -183,7 +183,8 @@ function getAllowedOrigins(): string[] {
   }
   addRaw(process.env.VERCEL_PROJECT_PRODUCTION_URL);
   addRaw(process.env.VERCEL_URL);
-  addRaw('https://urbanstore-vcb.vercel.app');
+  addRaw('https://www.urbanstore.my.id');
+  addRaw('https://urbanstore.my.id');
 
   return Array.from(new Set(candidates));
 }
@@ -228,7 +229,7 @@ export function getRequestOrigin(req: ApiRequest): string {
     }
   }
 
-  return allowlist[0] || 'https://urbanstore-vcb.vercel.app';
+  return allowlist[0] || 'https://www.urbanstore.my.id';
 }
 
 export async function authorizeOrderAccess(
